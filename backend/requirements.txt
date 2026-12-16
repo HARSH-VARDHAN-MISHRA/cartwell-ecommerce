@@ -1,0 +1,12 @@
+# Exact versions, so every machine gets the same app.
+Django==5.2.20
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+drf-spectacular==0.30.0
+psycopg[binary]==3.3.10
+redis==6.4.0
+celery==5.7.0
+razorpay==2.0.1
+Pillow==13.0.0
+gunicorn==27.0.1
+python-dotenv==1.2.4

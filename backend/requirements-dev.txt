@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-django==4.14.0
+ruff==0.17.7
+# Stand-in Redis server, only for running without Docker (scripts/dev.ps1)
+fakeredis==2.41.0
