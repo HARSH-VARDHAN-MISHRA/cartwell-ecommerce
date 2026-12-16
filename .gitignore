@@ -1,0 +1,28 @@
+# Secrets and local settings
+.env
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/backend/media/
+/backend/static/
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local tools (scripts/dev.ps1) and editors
+/.local/
+.vscode/
+.idea/
+.DS_Store
+
+# Other people's documents
+/Full Stack Developer Assignment.pdf
+/ecommerce-build-plan.md
+
+# Notes for the author
+/SUBMISSION-GUIDE.md
