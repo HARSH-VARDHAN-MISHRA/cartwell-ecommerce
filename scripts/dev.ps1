@@ -40,16 +40,7 @@ if (-not (Test-Path (Join-Path $frontend 'node_modules'))) {
     & npm ci --prefix $frontend --no-fund --no-audit; Assert-Ok 'npm ci'
 }
 
-# --- The same names as in .env.example. They win over a .env file.
-$env:PATH = "$pgbin;$env:PATH"
-$env:DEBUG = 'true'
-$env:SECRET_KEY = 'change-me-local-only-key-0123456789abcdef'
-$env:SITE_URL = 'http://localhost:5173'
-$env:POSTGRES_HOST = '127.0.0.1'; $env:POSTGRES_PORT = '5433'; $env:POSTGRES_DB = 'shop'; $env:POSTGRES_USER = 'shop'
-$env:REDIS_URL = 'redis://127.0.0.1:6380'
-$env:EMAIL_HOST = '127.0.0.1'; $env:EMAIL_PORT = '1025'
-$env:PAYMENT_SIMULATOR = 'true'
-if (-not (Test-Path (Join-Path $root '.env'))) { $env:RAZORPAY_WEBHOOK_SECRET = 'local-webhook-secret' }
+. (Join-Path $PSScriptRoot 'env.ps1')
 
 $started = @()
 function Start-Part($name, $folder, $program, $arguments) {

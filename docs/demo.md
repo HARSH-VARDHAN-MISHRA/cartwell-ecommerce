@@ -21,8 +21,8 @@ first. A sign-in code can be asked for five times an hour, so sign in once befor
 | 13 | Dashboard, then `/api/docs/`. | Revenue counts only verified payments that were not refunded. |
 
 ```bash
-docker compose exec backend python manage.py send_test_webhook --order TH-00032 --times 3
-docker compose exec backend python manage.py send_test_webhook --order TH-00032 --bad-signature
+docker compose exec backend python manage.py send_test_webhook --order CW-00032 --times 3
+docker compose exec backend python manage.py send_test_webhook --order CW-00032 --bad-signature
 ```
 
 **Twenty people and five items.** This cannot be shown by hand, so show the test, then run it:
