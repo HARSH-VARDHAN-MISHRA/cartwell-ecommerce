@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/anek-latin/standard.css';
+
+/* The colours come from the product pictures, so the shop and its goods look like one thing. */
+@theme {
+  --font-sans: 'Anek Latin Variable', 'Segoe UI', system-ui, sans-serif;
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-ink: #151b3d;
+  --color-muted: #545b7e;
+  --color-line: #d8ddef;
+  --color-wash: #f2f4fc;
+  --color-blue: #2536c7;
+  --color-deep: #1a2796;
+  --color-sky: #dbe7fb;
+  --color-gold: #ffc233;
+  --color-cream: #fff1d6;
+  --color-red: #c93216;
+  --color-blush: #fde6e0;
+  --color-leaf: #0f6e4f;
+  --color-mint: #d9f0e6;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background: var(--color-white);
+    font-size: 17px;
+    overflow-y: scroll; /* short and long pages keep the same width */
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3 {
+    font-weight: 750;
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  button,
+  [role='button'],
+  select,
+  summary {
+    cursor: pointer;
+  }
+  select {
+    appearance: none;
+    padding-right: 2.4rem !important;
+    background: var(--color-white)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23545b7e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E")
+      no-repeat right 0.8rem center;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-ink);
+  }
+  dialog {
+    margin: auto;
+  }
+  dialog::backdrop {
+    background: rgb(21 27 61 / 0.55);
+  }
+}
+
+@layer components {
+  /* Wide, heavy letters, like the ones painted on a handcart. */
+  .display {
+    font-stretch: 118%;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 0.98;
+  }
+  /* A row of tabs that scrolls with a finger and shows no bar. */
+  .strip {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .numbers {
+    font-variant-numeric: tabular-nums;
+  }
+  /* The cloth edge of a cart's roof. It hangs from the header on every shop page. */
+  .awning {
+    height: 23px;
+    margin-top: -1px;
+    background:
+      radial-gradient(circle at 22px 0, var(--color-blue) 21.5px, transparent 22.2px) 0 0 / 88px 100% repeat-x,
+      radial-gradient(circle at 66px 0, var(--color-gold) 21.5px, transparent 22.2px) 0 0 / 88px 100% repeat-x;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.rise {
+  animation: rise 0.25s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
