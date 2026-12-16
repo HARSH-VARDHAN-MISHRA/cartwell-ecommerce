@@ -3,7 +3,6 @@ import {
   useEffect,
   useId,
   useRef,
-  useState,
   type ButtonHTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -13,21 +12,22 @@ import {
 import { Link, type LinkProps } from 'react-router'
 import { messageOf } from '../lib/api'
 import { words } from '../lib/format'
+import { useDelayed } from '../lib/useDelayed'
 import { useToasts } from '../stores/toast'
 
 // --- Buttons
 
 const looks = {
-  main: 'bg-blue text-white hover:bg-deep',
-  gold: 'bg-gold text-ink hover:brightness-95',
-  plain: 'border border-line bg-white text-ink hover:border-ink',
+  main: 'bg-brand text-white hover:bg-brand-dark',
+  light: 'bg-amber text-ink hover:brightness-95',
+  plain: 'border border-line bg-white text-ink hover:border-muted hover:bg-wash',
   danger: 'border border-line bg-white text-red hover:border-red hover:bg-blush',
 }
-const sizes = { md: 'min-h-12 px-5', sm: 'min-h-9 px-3.5 text-[0.9rem]' }
+const sizes = { md: 'min-h-11 px-5 text-[0.98rem]', sm: 'min-h-9 px-3.5 text-[0.9rem]' }
 type Look = { look?: keyof typeof looks; size?: keyof typeof sizes }
 
 const buttonClass = ({ look = 'main', size = 'md' }: Look, extra = '') =>
-  `inline-flex items-center justify-center gap-2 rounded-xl font-semibold leading-none transition-colors disabled:opacity-50 ${looks[look]} ${sizes[size]} ${extra}`
+  `inline-flex items-center justify-center gap-2 rounded-lg font-semibold leading-none transition-colors disabled:opacity-50 ${looks[look]} ${sizes[size]} ${extra}`
 
 export function Button({
   look,
@@ -54,7 +54,7 @@ export function ButtonLink({ look, size, className, ...rest }: LinkProps & Look)
 // --- Form fields
 
 const control =
-  'w-full rounded-xl border bg-white px-3.5 text-ink placeholder:text-muted/70 focus:border-blue focus:outline-none focus:ring-2 focus:ring-blue/25'
+  'w-full rounded-lg border bg-white px-3.5 text-ink placeholder:text-muted/70 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20'
 
 type FieldProps = { label: string; error?: string[]; hint?: string }
 
@@ -82,7 +82,7 @@ export function Input({ label, error, hint, className = '', ...rest }: FieldProp
   return (
     <Field {...{ label, error, hint }}>
       {(id, note) => (
-        <input id={id} aria-invalid={!!error} aria-describedby={note} className={`${control} ${border(error)} h-12 ${className}`} {...rest} />
+        <input id={id} aria-invalid={!!error} aria-describedby={note} className={`${control} ${border(error)} h-11 ${className}`} {...rest} />
       )}
     </Field>
   )
@@ -102,37 +102,50 @@ export function Select({ label, error, hint, ...rest }: FieldProps & SelectHTMLA
   return (
     <Field {...{ label, error, hint }}>
       {(id, note) => (
-        <select id={id} aria-invalid={!!error} aria-describedby={note} className={`${control} ${border(error)} h-12`} {...rest} />
+        <select id={id} aria-invalid={!!error} aria-describedby={note} className={`${control} ${border(error)} h-11`} {...rest} />
       )}
     </Field>
   )
 }
 
-/** Waits until typing stops, so that a word is one request and not one for each letter. */
-export function SearchBox({ value, onChange, placeholder, label }: { value: string; onChange: (text: string) => void; placeholder: string; label: string }) {
-  const [text, setText] = useState(value)
-  const [seen, setSeen] = useState(value)
-  if (value !== seen) {
-    setSeen(value)
-    setText(value)
-  }
-  useEffect(() => {
-    if (text.trim() === value) return
-    const timer = setTimeout(() => onChange(text.trim()), 350)
-    return () => clearTimeout(timer)
-  }, [text, value, onChange])
+type SearchProps = { value: string; onChange: (text: string) => void; placeholder: string; label: string; busy?: boolean }
+
+/** Reports the text when typing stops. Enter reports it at once. */
+export function SearchBox({ value, onChange, placeholder, label, busy }: SearchProps) {
+  const { text, setText, now } = useDelayed(value, onChange)
+  const input = useRef<HTMLInputElement>(null)
   return (
     <div className="relative">
       <Search size={18} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
       <input
+        ref={input}
         type="search"
         aria-label={label}
         placeholder={placeholder}
         value={text}
         maxLength={100}
         onChange={(event) => setText(event.target.value)}
-        className={`${control} h-11 border-line pl-10`}
+        onKeyDown={(event) => event.key === 'Enter' && now()}
+        className={`${control} h-11 border-line pl-10 pr-10`}
       />
+      {busy && text ? (
+        <LoaderCircle size={17} className="absolute right-3.5 top-3.5 animate-spin text-muted" aria-hidden />
+      ) : (
+        text && (
+          <button
+            type="button"
+            aria-label="Clear the search"
+            className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-md text-muted hover:bg-wash hover:text-ink"
+            onClick={() => {
+              setText('')
+              onChange('')
+              input.current?.focus()
+            }}
+          >
+            <X size={16} />
+          </button>
+        )
+      )}
     </div>
   )
 }
@@ -140,7 +153,7 @@ export function SearchBox({ value, onChange, placeholder, label }: { value: stri
 export function Stepper({ value, max, onChange, disabled, label }: { value: number; max: number; onChange: (value: number) => void; disabled?: boolean; label: string }) {
   const button = 'grid size-11 place-items-center rounded-lg hover:bg-wash disabled:opacity-35'
   return (
-    <div className="inline-flex items-center rounded-xl border border-line bg-white" role="group" aria-label={label}>
+    <div className="inline-flex items-center rounded-lg border border-line bg-white" role="group" aria-label={label}>
       <button type="button" className={button} aria-label="One less" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}>
         <Minus size={17} />
       </button>
@@ -157,9 +170,9 @@ export function Stepper({ value, max, onChange, disabled, label }: { value: numb
 // --- Status
 
 const good = 'bg-mint text-leaf'
-const wait = 'bg-cream text-[#7a4b00]'
+const wait = 'bg-cream text-umber'
 const bad = 'bg-blush text-red'
-const calm = 'bg-sky text-deep'
+const calm = 'bg-info-soft text-info'
 const off = 'bg-wash text-muted'
 
 const tones: Record<string, string> = {
@@ -214,20 +227,86 @@ export function Empty({ title, children }: { title: string; children?: ReactNode
   )
 }
 
-export function Pager({ page, pages, onChange }: { page: number; pages: number; onChange: (page: string) => void }) {
-  if (pages <= 1) return null
+/** 1 … 4 5 6 … 12, with 0 for a gap. */
+function pagesAround(page: number, pages: number) {
+  const wanted = [1, page - 1, page, page + 1, pages].filter((number) => number >= 1 && number <= pages)
+  const shown = [...new Set(wanted)].sort((a, b) => a - b)
+  return shown.flatMap((number, index) => {
+    const gap = number - (shown[index - 1] ?? 0)
+    return gap === 1 ? [number] : gap === 2 ? [number - 1, number] : [0, number]
+  })
+}
+
+type PagerProps = {
+  data: { page: number; total_pages: number; count: number }
+  size: number
+  /** What is listed, such as "products". */
+  noun: string
+  onPage: (page: number) => void
+  onSize?: (size: number) => void
+}
+
+/** "21 to 40 of 95 orders", the page numbers and, if wanted, how many to show. */
+export function Pager({ data: { page, total_pages: pages, count: total }, size, noun, onPage, onSize }: PagerProps) {
+  const step = 'grid size-9 place-items-center rounded-lg text-[0.92rem] font-medium transition-colors'
+  const arrow = `${step} border border-line hover:border-muted disabled:opacity-40 disabled:hover:border-line`
   return (
-    <nav className="mt-8 flex items-center justify-center gap-4" aria-label="Pages">
-      <Button look="plain" size="sm" disabled={page <= 1} onClick={() => onChange(String(page - 1))}>
-        <ChevronLeft size={17} /> Back
-      </Button>
-      <span className="numbers text-[0.95rem] text-muted">
-        Page {page} of {pages}
-      </span>
-      <Button look="plain" size="sm" disabled={page >= pages} onClick={() => onChange(String(page + 1))}>
-        Next <ChevronRight size={17} />
-      </Button>
-    </nav>
+    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-[0.92rem]">
+      <p className="numbers text-muted">
+        {pages > 1 && (
+          <>
+            <strong className="font-semibold text-ink">
+              {(page - 1) * size + 1} to {Math.min(page * size, total)}
+            </strong>{' '}
+            of{' '}
+          </>
+        )}
+        {total.toLocaleString('en-IN')} {total === 1 ? noun.replace(/s$/, '') : noun}
+      </p>
+      <div className="flex items-center gap-4">
+        {onSize && (
+          <label className="hidden items-center gap-2 text-muted sm:flex">
+            Rows
+            <select className="h-9 rounded-lg border border-line pl-3 font-medium text-ink" value={size} onChange={(event) => onSize(Number(event.target.value))}>
+              {[10, 20, 50, 100].map((number) => (
+                <option key={number}>{number}</option>
+              ))}
+            </select>
+          </label>
+        )}
+        {pages > 1 && (
+          <nav className="numbers flex items-center gap-1" aria-label="Pages">
+            <button type="button" aria-label="Previous page" className={arrow} disabled={page <= 1} onClick={() => onPage(page - 1)}>
+              <ChevronLeft size={17} />
+            </button>
+            <span className="px-2 sm:hidden">
+              {page} / {pages}
+            </span>
+            {pagesAround(page, pages).map((number, index) =>
+              number ? (
+                <button
+                  key={number}
+                  type="button"
+                  aria-label={`Page ${number}`}
+                  aria-current={number === page ? 'page' : undefined}
+                  className={`${step} max-sm:hidden ${number === page ? 'bg-brand text-white' : 'hover:bg-wash'}`}
+                  onClick={() => onPage(number)}
+                >
+                  {number}
+                </button>
+              ) : (
+                <span key={`gap-${index}`} className={`${step} text-muted max-sm:hidden`} aria-hidden>
+                  …
+                </span>
+              ),
+            )}
+            <button type="button" aria-label="Next page" className={arrow} disabled={page >= pages} onClick={() => onPage(page + 1)}>
+              <ChevronRight size={17} />
+            </button>
+          </nav>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -253,7 +332,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
     >
       <div className="rise p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
-          <h2 id={titleId} className="text-2xl">
+          <h2 id={titleId} className="text-xl">
             {title}
           </h2>
           <button type="button" aria-label="Close" onClick={onClose} className="-mr-2 -mt-1.5 grid size-10 place-items-center rounded-lg hover:bg-wash">
@@ -288,7 +367,7 @@ export function Picture({ src, alt, className = '' }: { src?: string | null; alt
   return src ? (
     <img src={src} alt={alt} loading="lazy" className={`bg-wash object-cover ${className}`} />
   ) : (
-    <div className={`grid place-items-center bg-sky text-center text-[0.8rem] text-muted ${className}`} role="img" aria-label={`${alt}: no picture`}>
+    <div className={`grid place-items-center bg-brand-soft text-center text-[0.8rem] text-muted ${className}`} role="img" aria-label={`${alt}: no picture`}>
       No picture
     </div>
   )

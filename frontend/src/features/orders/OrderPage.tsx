@@ -14,7 +14,7 @@ export function OrderPage() {
   const { id = '' } = useParams()
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['orders', 'one', id],
-    queryFn: () => get<Order>(urls.order(id)),
+    queryFn: ({ signal }) => get<Order>(urls.order(id), { signal }),
   })
   if (isLoading) return <Loading />
   if (statusOf(error) === 404)
@@ -81,14 +81,14 @@ function OrderView({ order, reload }: { order: Order; reload: () => void }) {
       <p className="mt-2 font-semibold text-muted">
         {order.number}, {day(order.created_at)}
       </p>
-      <h1 className={`display mt-1 text-[clamp(2.4rem,6vw,4rem)] ${order.status === 'payment_failed' ? 'text-red' : 'text-blue'}`}>
+      <h1 className={`title mt-1 ${order.status === 'payment_failed' ? 'text-red' : ''}`}>
         {confirming ? 'Confirming your payment' : headlines[order.status]}
       </h1>
       {note && <p className="mt-4 max-w-2xl text-[1.15rem] leading-relaxed">{note}</p>}
       {(canPay || canCancel) && (
         <div className="mt-6 flex flex-wrap gap-3">
           {canPay && (
-            <Button look="gold" busy={busy} onClick={pay} className="min-w-48">
+            <Button look="main" busy={busy} onClick={pay} className="min-w-48">
               {order.status === 'pending_payment' ? `Pay ${money(order.total)}` : 'Pay again'}
             </Button>
           )}
@@ -107,7 +107,7 @@ function OrderView({ order, reload }: { order: Order; reload: () => void }) {
           <AddressBlock order={order} />
           {tries.length > 0 && (
             <section>
-              <h2 className="mb-2 text-2xl">Payments</h2>
+              <h2 className="mb-2 text-xl">Payments</h2>
               <ul className="space-y-3">
                 {tries.map((row) => (
                   <li key={row.id} className="flex flex-wrap items-center justify-between gap-2">

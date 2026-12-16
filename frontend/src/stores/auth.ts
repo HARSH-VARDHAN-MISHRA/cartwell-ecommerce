@@ -13,7 +13,7 @@ type AuthState = {
 }
 
 // Not a secret. It only saves visitors a pointless "am I signed in?" request.
-const HINT = 'thela-was-signed-in'
+const HINT = 'cartwell-was-signed-in'
 export const wasSignedIn = () => localStorage.getItem(HINT) === '1'
 
 export const useAuth = create<AuthState>((set) => ({

@@ -17,7 +17,7 @@ export function ProductPage() {
   const cart = useCart()
   const { data: product, error, isLoading, refetch } = useQuery({
     queryKey: ['products', 'one', id],
-    queryFn: () => get<Product>(urls.product(id)),
+    queryFn: ({ signal }) => get<Product>(urls.product(id), { signal }),
   })
 
   if (isLoading) return <Loading />
@@ -40,11 +40,11 @@ export function ProductPage() {
       </Link>
       <div className="grid gap-8 md:grid-cols-2 md:gap-14">
         <div>
-          <Picture src={product.images[shown]?.url} alt={product.name} className="aspect-square w-full rounded-3xl" />
+          <Picture src={product.images[shown]?.url} alt={product.name} className="aspect-square w-full rounded-2xl" />
           {product.images.length > 1 && (
             <div className="mt-3 flex flex-wrap gap-3">
               {product.images.map((image, index) => (
-                <button key={image.id} aria-label={`Picture ${index + 1}`} aria-pressed={index === shown} onClick={() => setShown(index)} className={`overflow-hidden rounded-xl border-3 ${index === shown ? 'border-blue' : 'border-transparent'}`}>
+                <button key={image.id} aria-label={`Picture ${index + 1}`} aria-pressed={index === shown} onClick={() => setShown(index)} className={`overflow-hidden rounded-xl border-3 ${index === shown ? 'border-brand' : 'border-transparent'}`}>
                   <Picture src={image.url} alt="" className="size-18" />
                 </button>
               ))}
@@ -52,7 +52,7 @@ export function ProductPage() {
           )}
         </div>
         <div className="md:pt-4">
-          <h1 className="display text-[clamp(2.3rem,5vw,3.6rem)]">{product.name}</h1>
+          <h1 className="title">{product.name}</h1>
           <p className="numbers mt-4 text-[1.7rem] font-semibold">{money(product.price)}</p>
           <p className="mt-6 max-w-prose whitespace-pre-line text-[1.1rem] leading-relaxed">{product.description}</p>
 
@@ -67,7 +67,7 @@ export function ProductPage() {
                 </p>
                 <div className="flex flex-wrap items-center gap-3">
                   <Stepper label="Quantity" value={Math.min(quantity, Math.max(1, left))} max={Math.max(1, left)} onChange={setQuantity} />
-                  <Button look="gold" busy={busy} disabled={left <= 0} className="min-w-52 flex-1 sm:flex-none" onClick={() => add(product, Math.min(quantity, left))}>
+                  <Button look="main" busy={busy} disabled={left <= 0} className="min-w-52 flex-1 sm:flex-none" onClick={() => add(product, Math.min(quantity, left))}>
                     {left <= 0 ? 'All of them are in your cart' : 'Add to cart'}
                   </Button>
                 </div>

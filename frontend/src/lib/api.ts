@@ -54,7 +54,9 @@ export const fieldErrorsOf = (error: unknown) => bodyOf(error)?.errors ?? {}
 export const statusOf = (error: unknown) => (axios.isAxiosError(error) ? error.response?.status : undefined)
 export const waitOf = (error: unknown) => bodyOf(error)?.retry_after
 
-export const get = <T,>(url: string, params?: object) => api.get<T>(url, { params }).then(({ data }) => data)
+type Asked = { params?: object; signal?: AbortSignal }
+/** React Query passes `signal`. It stops a request nobody waits for any more, such as the previous search. */
+export const get = <T,>(url: string, { params, signal }: Asked = {}) => api.get<T>(url, { params, signal }).then(({ data }) => data)
 export const post = <T,>(url: string, body?: object) => api.post<T>(url, body).then(({ data }) => data)
 export const patch = <T,>(url: string, body: object) => api.patch<T>(url, body).then(({ data }) => data)
 export const put = <T,>(url: string, body: object) => api.put<T>(url, body).then(({ data }) => data)

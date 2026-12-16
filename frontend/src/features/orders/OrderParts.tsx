@@ -62,7 +62,7 @@ export function Steps({ order }: { order: Order }) {
 export function Items({ order }: { order: Order }) {
   return (
     <section>
-      <h2 className="mb-3 text-2xl">Items</h2>
+      <h2 className="mb-3 text-xl">Items</h2>
       <ul className="divide-y divide-line border-y border-line">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-center gap-4 py-4">
@@ -87,7 +87,7 @@ export function Items({ order }: { order: Order }) {
 export function AddressBlock({ order }: { order: Order }) {
   return (
     <section>
-      <h2 className="mb-2 text-2xl">Going to</h2>
+      <h2 className="mb-2 text-xl">Going to</h2>
       <address className="not-italic leading-relaxed">
         {order.ship_name}
         <br />

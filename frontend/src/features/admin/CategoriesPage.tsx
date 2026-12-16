@@ -10,7 +10,7 @@ import { toast } from '../../stores/toast'
 export function CategoriesPage() {
   const client = useQueryClient()
   const [name, setName] = useState('')
-  const { data, error, isLoading, refetch } = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => get<Category[]>(urls.admin.categories) })
+  const { data, error, isLoading, refetch } = useQuery({ queryKey: ['admin', 'categories'], queryFn: ({ signal }) => get<Category[]>(urls.admin.categories, { signal }) })
   const done = () => {
     client.invalidateQueries({ queryKey: ['categories'] })
     client.invalidateQueries({ queryKey: ['products'] })
@@ -38,7 +38,7 @@ export function CategoriesPage() {
 
   return (
     <div className="max-w-3xl">
-      <h1 className="mb-5 text-[2.1rem]">Categories</h1>
+      <h1 className="mb-5 title">Categories</h1>
       <form
         className="mb-7 flex items-start gap-3"
         onSubmit={(event) => {

@@ -11,7 +11,7 @@ export function OrdersPage() {
   const { query, set } = useListParams()
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['orders', 'list', query.page],
-    queryFn: () => get<Page<Order>>(urls.orders, { page_size: 10, page: query.page }),
+    queryFn: ({ signal }) => get<Page<Order>>(urls.orders, { params: { page_size: 10, page: query.page }, signal }),
     placeholderData: keepPreviousData,
   })
   if (isLoading) return <Loading />
@@ -27,7 +27,7 @@ export function OrdersPage() {
     )
   return (
     <>
-      <h1 className="display mb-6 mt-2 text-[clamp(2.2rem,5vw,3.4rem)] text-blue">Your orders</h1>
+      <h1 className="title mb-6 mt-2">Your orders</h1>
       <ul className="divide-y divide-line border-y border-line">
         {data.results.map((order) => (
           <li key={order.id} className="relative flex flex-wrap items-center gap-x-6 gap-y-3 py-5 hover:bg-wash sm:px-3">
@@ -50,7 +50,9 @@ export function OrdersPage() {
           </li>
         ))}
       </ul>
-      <Pager page={data.page} pages={data.total_pages} onChange={(page) => set('page', page)} />
+      <div className="mt-6">
+        <Pager data={data} size={10} noun="orders" onPage={(page) => set('page', String(page))} />
+      </div>
     </>
   )
 }

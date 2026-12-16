@@ -8,7 +8,7 @@ import { toast } from '../../stores/toast'
 
 export function useCart() {
   const isCustomer = useAuth((state) => state.user?.role === 'customer')
-  return useQuery({ queryKey: ['cart'], queryFn: () => get<Cart>(urls.cart), enabled: isCustomer })
+  return useQuery({ queryKey: ['cart'], queryFn: ({ signal }) => get<Cart>(urls.cart, { signal }), enabled: isCustomer })
 }
 
 /** Set a quantity. 0 removes the product. */

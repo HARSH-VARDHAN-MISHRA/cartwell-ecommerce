@@ -13,8 +13,8 @@ import { Changes } from './lists'
 export function ProductEditPage() {
   const { id = '' } = useParams()
   const isNew = id === 'new'
-  const product = useQuery({ queryKey: ['admin', 'product', id], queryFn: () => get<AdminProduct>(urls.admin.product(id)), enabled: !isNew })
-  const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => get<Category[]>(urls.admin.categories) })
+  const product = useQuery({ queryKey: ['admin', 'product', id], queryFn: ({ signal }) => get<AdminProduct>(urls.admin.product(id), { signal }), enabled: !isNew })
+  const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: ({ signal }) => get<Category[]>(urls.admin.categories, { signal }) })
   if (product.isLoading || categories.isLoading) return <Loading />
   if (!isNew && !product.data) return <Failed error={product.error} retry={product.refetch} />
   return (
@@ -23,7 +23,7 @@ export function ProductEditPage() {
         <ArrowLeft size={18} /> Products
       </Link>
       <div className="mb-6 flex flex-wrap items-center gap-4">
-        <h1 className="text-[2.1rem]">{product.data?.name ?? 'New product'}</h1>
+        <h1 className="title">{product.data?.name ?? 'New product'}</h1>
         {product.data && <Badge status={product.data.is_active ? 'active' : 'hidden'} />}
       </div>
       <div className="grid items-start gap-10 xl:grid-cols-[1fr_24rem]">
@@ -119,7 +119,7 @@ function ProductForm({ product, categories }: { product?: AdminProduct; categori
         {!product && <Input label="First stock" required type="number" min="0" step="1" {...field('stock')} />}
         <Input label="Warn me when stock falls to" required type="number" min="0" step="1" {...field('low_stock_at')} />
         <label className="flex min-h-12 items-center gap-3 self-end font-semibold">
-          <input type="checkbox" className="size-5 accent-blue" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} />
+          <input type="checkbox" className="size-5 accent-brand" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} />
           Show in the shop
         </label>
         <div className="flex gap-3 sm:col-span-2">
@@ -174,7 +174,7 @@ function StockBox({ product }: { product: AdminProduct }) {
       }}
     >
       <h2 className="text-[1.3rem]">Stock</h2>
-      <p className={`display numbers mb-4 mt-1 text-[2.6rem] ${product.stock <= product.low_stock_at ? 'text-red' : ''}`}>
+      <p className={`numbers mb-4 mt-1 text-[2.2rem] font-bold ${product.stock <= product.low_stock_at ? 'text-red' : ''}`}>
         {product.stock}
         {Number(change) !== 0 && <span className="text-muted"> → {after}</span>}
       </p>
@@ -224,7 +224,7 @@ function ImagesBox({ product }: { product: AdminProduct }) {
           </div>
         ))}
         {product.images.length < 8 && (
-          <label className="relative grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line text-center text-[0.88rem] font-semibold text-muted focus-within:border-blue hover:border-blue hover:text-blue">
+          <label className="relative grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line text-center text-[0.88rem] font-semibold text-muted focus-within:border-brand hover:border-brand hover:text-brand">
             <span className="grid place-items-center gap-1">
               <ImagePlus size={22} aria-hidden />
               {upload.isPending ? 'Uploading' : 'Add a picture'}
@@ -249,7 +249,7 @@ function ImagesBox({ product }: { product: AdminProduct }) {
 }
 
 function HistoryBox({ id }: { id: number }) {
-  const { data } = useQuery({ queryKey: ['admin', 'history', id], queryFn: () => get<Page<AuditLog>>(urls.admin.audit, { product: id, page_size: 8 }) })
+  const { data } = useQuery({ queryKey: ['admin', 'history', id], queryFn: ({ signal }) => get<Page<AuditLog>>(urls.admin.audit, { params: { product: id, page_size: 8 }, signal }) })
   return (
     <section>
       <h2 className="mb-2 text-[1.3rem]">History</h2>

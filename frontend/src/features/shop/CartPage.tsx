@@ -23,7 +23,7 @@ export function CartPage() {
   const blocked = cart.items.some((item) => item.problem)
   return (
     <>
-      <h1 className="display mb-6 mt-2 text-[clamp(2.2rem,5vw,3.4rem)] text-blue">Your cart</h1>
+      <h1 className="title mb-6 mt-2">Your cart</h1>
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_22rem] lg:gap-12">
         <ul className="divide-y divide-line border-y border-line">
           {cart.items.map(({ product, quantity, line_total, problem }) => (

@@ -12,11 +12,11 @@ const shortDay = (date: string) => new Date(`${date}T00:00`).toLocaleDateString(
 
 function Panel({ title, to, children }: { title: string; to?: string; children: ReactNode }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-line p-5">
+    <section className="min-w-0 rounded-xl border border-line p-5">
       <div className="mb-3 flex items-baseline justify-between gap-3">
-        <h2 className="text-[1.3rem]">{title}</h2>
+        <h2 className="text-[1.08rem]">{title}</h2>
         {to && (
-          <Link to={to} className="text-[0.92rem] font-semibold text-blue underline-offset-4 hover:underline">
+          <Link to={to} className="text-[0.92rem] font-semibold text-brand underline-offset-4 hover:underline">
             See all
           </Link>
         )}
@@ -55,7 +55,7 @@ function RevenueChart({ days }: { days: Dashboard['revenue_by_day'] }) {
               className="relative flex h-full flex-1 cursor-default items-end justify-center"
             >
               <span
-                className={`w-[62%] max-w-6 rounded-t transition-colors ${active === index ? 'bg-ink' : 'bg-blue'}`}
+                className={`w-[62%] max-w-6 rounded-t transition-colors ${active === index ? 'bg-ink' : 'bg-brand'}`}
                 style={{ height: values[index] ? `max(3px, ${(values[index] / top) * 100}%)` : 0 }}
               />
               {active === index && (
@@ -79,7 +79,7 @@ function RevenueChart({ days }: { days: Dashboard['revenue_by_day'] }) {
         ))}
       </div>
       <details className="mt-4 text-[0.92rem]">
-        <summary className="cursor-pointer font-semibold text-blue">Show as a table</summary>
+        <summary className="cursor-pointer font-semibold text-brand">Show as a table</summary>
         <table className="numbers mt-2 w-full max-w-xs">
           <tbody>
             {days.map(({ date }, index) => (
@@ -105,7 +105,7 @@ function StatusList({ rows, to }: { rows: Record<string, number>; to: string }) 
             <span>
               <Badge status={status} />
             </span>
-            <span className="h-2 rounded-r bg-blue" style={{ width: `${(total / highest) * 100}%` }} aria-hidden />
+            <span className="h-2 rounded-r bg-brand" style={{ width: `${(total / highest) * 100}%` }} aria-hidden />
             <span className="numbers text-right font-semibold">{total}</span>
           </Link>
         </li>
@@ -119,7 +119,7 @@ const row = 'flex items-center justify-between gap-4 py-2.5 leading-snug'
 export function DashboardPage() {
   const { data, error, isLoading, refetch } = useQuery({
     queryKey: ['admin', 'dashboard'],
-    queryFn: () => get<Dashboard>(urls.admin.dashboard),
+    queryFn: ({ signal }) => get<Dashboard>(urls.admin.dashboard, { signal }),
     refetchInterval: 30_000,
   })
   if (isLoading) return <Loading />
@@ -133,19 +133,19 @@ export function DashboardPage() {
   ] as const
   return (
     <>
-      <h1 className="mb-5 text-[2.1rem]">Dashboard</h1>
+      <h1 className="title mb-5">Dashboard</h1>
       <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-        <section className="min-w-0 rounded-2xl border border-line p-5">
+        <section className="min-w-0 rounded-xl border border-line p-5">
           <h2 className="text-[1rem] font-semibold tracking-normal text-muted">Verified revenue, all time</h2>
-          <p className="display numbers mb-6 mt-1 text-[3rem] text-blue">{money(data.revenue)}</p>
+          <p className="numbers mb-6 mt-1 text-[2.5rem] font-bold leading-tight tracking-tight">{money(data.revenue)}</p>
           <h3 className="mb-5 text-[1rem] font-semibold tracking-normal">Last 14 days</h3>
           <RevenueChart days={data.revenue_by_day} />
         </section>
         <div className="grid grid-cols-2 gap-3 sm:gap-5">
           {numbers.map(([name, value, to]) => (
-            <Link key={name} to={to} className={`flex flex-col justify-between rounded-2xl p-5 transition-colors ${name === 'Open alerts' && value ? 'bg-blush hover:brightness-95' : 'bg-wash hover:bg-sky'}`}>
+            <Link key={name} to={to} className={`flex flex-col justify-between rounded-xl p-5 transition-colors ${name === 'Open alerts' && value ? 'bg-blush hover:brightness-95' : 'bg-wash hover:bg-brand-soft'}`}>
               <span className="font-semibold text-muted">{name}</span>
-              <span className="display numbers mt-6 text-[2.5rem]">{count(value)}</span>
+              <span className="numbers mt-6 text-[2rem] font-bold leading-none tracking-tight">{count(value)}</span>
             </Link>
           ))}
         </div>
@@ -155,7 +155,7 @@ export function DashboardPage() {
             {data.recent_orders.map((order) => (
               <li key={order.id} className={row}>
                 <div className="min-w-0">
-                  <Link to={`/admin/orders/${order.id}`} className="font-semibold text-blue underline-offset-4 hover:underline">
+                  <Link to={`/admin/orders/${order.id}`} className="font-semibold text-brand underline-offset-4 hover:underline">
                     {order.number}
                   </Link>{' '}
                   {order.customer.full_name}

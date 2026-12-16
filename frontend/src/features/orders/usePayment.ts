@@ -86,7 +86,7 @@ export function usePayment(orderId: number) {
         order_id: data.razorpay_order_id,
         amount: data.amount,
         currency: data.currency,
-        name: 'Thela',
+        name: 'Cartwell',
         prefill: { name: user?.full_name, email: user?.email, contact: user?.mobile },
         theme: { color: '#2536c7' },
         timeout: data.seconds_left,

@@ -9,6 +9,7 @@ import { OrdersPage } from './features/orders/OrdersPage'
 import { ProfilePage } from './features/profile/ProfilePage'
 import { CartPage } from './features/shop/CartPage'
 import { CheckoutPage } from './features/shop/CheckoutPage'
+import { HelpPage } from './features/shop/HelpPage'
 import { HomePage } from './features/shop/HomePage'
 import { ProductPage } from './features/shop/ProductPage'
 import { ShopLayout } from './features/shop/ShopLayout'
@@ -29,10 +30,12 @@ function Only({ role, children }: { role?: Role; children: ReactNode }) {
 }
 
 function ScrollToTop() {
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
   useEffect(() => {
-    window.scrollTo(0, 0)
-  }, [pathname])
+    const target = hash && document.getElementById(hash.slice(1))
+    if (target) target.scrollIntoView()
+    else window.scrollTo(0, 0)
+  }, [pathname, hash])
   return null
 }
 
@@ -53,6 +56,7 @@ export function App() {
           <Route element={<ShopLayout />}>
             <Route index element={<HomePage />} />
             <Route path="products/:id" element={<ProductPage />} />
+            <Route path="help" element={<HelpPage />} />
             <Route path="login" element={<LoginPage />} />
             <Route path="register" element={<RegisterPage />} />
             <Route path="forgot-password" element={<ForgotPage />} />

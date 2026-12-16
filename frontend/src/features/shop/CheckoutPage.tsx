@@ -21,7 +21,7 @@ const states = (
 export function CheckoutPage() {
   const cart = useCart()
   // The last order knows the address, so a second order needs no typing.
-  const last = useQuery({ queryKey: ['orders', 'last'], queryFn: () => get<Page<Order>>(urls.orders, { page_size: 1 }) })
+  const last = useQuery({ queryKey: ['orders', 'last'], queryFn: ({ signal }) => get<Page<Order>>(urls.orders, { params: { page_size: 1 }, signal }) })
   if (cart.isLoading || last.isLoading) return <Loading />
   if (!cart.data) return <Failed error={cart.error} retry={cart.refetch} />
   return <CheckoutForm cart={cart.data} last={last.data?.results[0]} />
@@ -79,10 +79,10 @@ function CheckoutForm({ cart, last }: { cart: Cart; last?: Order }) {
 
   return (
     <form onSubmit={submit}>
-      <h1 className="display mb-6 mt-2 text-[clamp(2.2rem,5vw,3.4rem)] text-blue">Checkout</h1>
+      <h1 className="title mb-6 mt-2">Checkout</h1>
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_24rem] lg:gap-12">
         <section className="grid gap-5 sm:grid-cols-2">
-          <h2 className="text-2xl sm:col-span-2">Where should it go?</h2>
+          <h2 className="text-xl sm:col-span-2">Where should it go?</h2>
           <Input label="Full name" autoComplete="name" {...field('ship_name')} />
           <Input label="Mobile number" type="tel" autoComplete="tel-national" {...field('ship_phone')} />
           <div className="sm:col-span-2">
@@ -101,7 +101,7 @@ function CheckoutForm({ cart, last }: { cart: Cart; last?: Order }) {
         </section>
 
         <section className="rounded-2xl bg-wash p-6 lg:sticky lg:top-28">
-          <h2 className="mb-4 text-2xl">Your order</h2>
+          <h2 className="mb-4 text-xl">Your order</h2>
           <ul className="space-y-3">
             {cart.items.map(({ product, quantity, line_total }) => (
               <li key={product.id} className="flex items-center gap-3">

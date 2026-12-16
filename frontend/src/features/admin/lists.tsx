@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, NavLink } from 'react-router'
 import { Badge, Button, ButtonLink, Dialog, Picture } from '../../components/ui'
 import { get, messageOf, patch, post } from '../../lib/api'
@@ -8,14 +8,38 @@ import { urls } from '../../lib/endpoints'
 import { moment, money, words } from '../../lib/format'
 import type { AdminOrder, AdminProduct, Alert, AuditLog, Category, Customer, EmailLog, Payment, WebhookEvent } from '../../lib/types'
 import { toast } from '../../stores/toast'
-import { DataList, Two, type Filter } from './DataList'
+import { options, type FilterDef } from '../../components/filters/filters'
+import { DataList, Two } from './DataList'
 
-const link = 'font-semibold text-blue underline-offset-4 hover:underline'
-const dates: Filter[] = [
-  { name: 'created_from', label: 'From', type: 'date' },
-  { name: 'created_to', label: 'To', type: 'date' },
-]
+const link = 'font-semibold text-brand underline-offset-4 hover:underline'
 const choices = (...values: string[]) => values.map((value) => [value, words(value)] as const)
+const pick = (key: string, label: string, ...pairs: (readonly [string, string])[]): FilterDef => ({ kind: 'choice', key, label, options: options(pairs) })
+const tick = (key: string, label: string, ...pairs: (readonly [string, string])[]): FilterDef => ({ ...pick(key, label, ...pairs), multi: true } as FilterDef)
+const dates: FilterDef = { kind: 'date', keys: ['created_from', 'created_to'], label: 'Date' }
+
+// The filters stand outside the pages, so that they are the same objects at every render.
+const orderFilters = [
+  tick('status', 'Status', ['pending_payment', 'Waiting for payment'], ...choices('paid', 'shipped', 'delivered', 'payment_failed', 'expired', 'cancelled')),
+  dates,
+  { ...pick('customer', 'Customer'), hidden: true },
+]
+const paymentFilters = [
+  tick('status', 'Status', ['created', 'Started'], ['pending', 'Pending'], ['captured', 'Verified'], ['failed', 'Failed'], ['refund_pending', 'Refunding'], ['refunded', 'Refunded']),
+  dates,
+]
+const webhookFilters = [tick('status', 'Status', ...choices('received', 'processed', 'failed')), dates]
+const customerFilters = [
+  pick('is_active', 'Account', ['true', 'Switched on'], ['false', 'Switched off']),
+  pick('verified', 'Email', ['true', 'Confirmed'], ['false', 'Not confirmed']),
+  dates,
+]
+const auditFilters = [tick('action', 'Change', ...choices('created', 'updated', 'deleted', 'stock')), dates]
+const emailFilters = [tick('status', 'Status', ...choices('queued', 'sending', 'sent', 'failed', 'dropped')), dates]
+const alertFilters = [
+  pick('open', 'State', ['true', 'Open'], ['false', 'Resolved']),
+  tick('kind', 'Kind', ...choices('low_stock', 'email_failed', 'payment_mismatch', 'late_payment', 'refund_failed', 'webhook_failed')),
+]
+const productSorts = options([['', 'Newest first'], ['name', 'Name'], ['stock', 'Least stock'], ['-stock', 'Most stock'], ['price', 'Cheapest'], ['-price', 'Most expensive']])
 
 /** A small action in a row: do it, say so, and load the admin data again. */
 function useRowAction<T>(action: (row: T) => Promise<unknown>, done: string) {
@@ -31,10 +55,21 @@ function useRowAction<T>(action: (row: T) => Promise<unknown>, done: string) {
 }
 
 export function ProductsPage() {
-  const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: () => get<Category[]>(urls.admin.categories) })
+  const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: ({ signal }) => get<Category[]>(urls.admin.categories, { signal }) })
+  const filters = useMemo(
+    () => [
+      tick('category', 'Category', ...(categories.data ?? []).map(({ id, name }) => [String(id), name] as const)),
+      pick('low_stock', 'Stock', ['true', 'Low or none'], ['false', 'Enough']),
+      pick('is_active', 'Status', ['true', 'Active'], ['false', 'Hidden']),
+      { kind: 'number', keys: ['price_min', 'price_max'], label: 'Price' } as FilterDef,
+      pick('has_image', 'Picture', ['true', 'With a picture'], ['false', 'Without a picture']),
+    ],
+    [categories.data],
+  )
   return (
     <DataList<AdminProduct>
       title="Products"
+      noun="products"
       url={urls.admin.products}
       search="Name, SKU or category"
       empty="No products yet"
@@ -43,15 +78,8 @@ export function ProductsPage() {
           <Plus size={18} /> New product
         </ButtonLink>
       }
-      filters={[
-        { name: 'category', label: 'Any category', options: categories.data?.map(({ id, name }) => [String(id), name] as const) ?? [] },
-        { name: 'is_active', label: 'Active and hidden', options: [['true', 'Active'], ['false', 'Hidden']] },
-        { name: 'low_stock', label: 'Any stock', options: [['true', 'Low or no stock'], ['false', 'Enough stock']] },
-        { name: 'has_image', label: 'With or without picture', options: [['true', 'With a picture'], ['false', 'Without a picture']] },
-        { name: 'sort', label: 'Newest first', options: [['name', 'Name'], ['stock', 'Least stock'], ['-stock', 'Most stock'], ['price', 'Cheapest'], ['-price', 'Most expensive']] },
-        { name: 'price_min', label: '₹ from', type: 'number' },
-        { name: 'price_max', label: 'to', type: 'number' },
-      ]}
+      filters={filters}
+      sorts={productSorts}
       columns={[
         {
           name: 'Product',
@@ -81,17 +109,11 @@ export function OrdersAdminPage() {
   return (
     <DataList<AdminOrder>
       title="Orders"
+      noun="orders"
       url={urls.admin.orders}
       search="Number, name, email or phone"
       empty="No orders yet"
-      filters={[
-        {
-          name: 'status',
-          label: 'Any status',
-          options: [['pending_payment', 'Waiting for payment'], ...choices('paid', 'shipped', 'delivered', 'payment_failed', 'expired', 'cancelled')],
-        },
-        ...dates,
-      ]}
+      filters={orderFilters}
       columns={[
         { name: 'Order', cell: (order) => <Two top={<Link className={link} to={`/admin/orders/${order.id}`}>{order.number}</Link>} bottom={moment(order.created_at)} /> },
         { name: 'Customer', cell: ({ customer }) => <Two top={customer.full_name} bottom={customer.email} /> },
@@ -104,9 +126,9 @@ export function OrdersAdminPage() {
 }
 
 function PaymentTabs() {
-  const tab = ({ isActive }: { isActive: boolean }) => `flex min-h-11 items-center rounded-xl px-4 font-semibold ${isActive ? 'bg-ink text-white' : 'bg-wash hover:bg-sky'}`
+  const tab = ({ isActive }: { isActive: boolean }) => `flex min-h-9 items-center rounded-md px-4 text-[0.95rem] font-semibold ${isActive ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'}`
   return (
-    <nav className="flex gap-2" aria-label="Payments">
+    <nav className="flex gap-1 rounded-lg bg-wash p-1" aria-label="Payments">
       <NavLink to="/admin/payments" end className={tab}>
         Payments
       </NavLink>
@@ -121,14 +143,12 @@ export function PaymentsPage() {
   return (
     <DataList<Payment>
       title="Payments"
+      noun="payments"
       url={urls.admin.payments}
       search="Order, email or Razorpay id"
       empty="No payments yet"
       action={<PaymentTabs />}
-      filters={[
-        { name: 'status', label: 'Any status', options: [['created', 'Started'], ['pending', 'Pending'], ['captured', 'Verified'], ['failed', 'Failed'], ['refund_pending', 'Refunding'], ['refunded', 'Refunded']] },
-        ...dates,
-      ]}
+      filters={paymentFilters}
       columns={[
         { name: 'Order', cell: (payment) => <Two top={<Link className={link} to={`/admin/orders/${payment.order}`}>{payment.order_number}</Link>} bottom={payment.customer_email} /> },
         { name: 'Amount', right: true, cell: ({ amount }) => money(amount) },
@@ -145,11 +165,12 @@ export function WebhooksPage() {
   return (
     <DataList<WebhookEvent>
       title="Webhooks"
+      noun="events"
       url={urls.admin.webhooks}
       search="Event id or type"
       empty="Razorpay has not sent anything yet"
       action={<PaymentTabs />}
-      filters={[{ name: 'status', label: 'Any status', options: choices('received', 'processed', 'failed') }, ...dates]}
+      filters={webhookFilters}
       columns={[
         { name: 'Event', cell: ({ event_type, event_id }) => <Two top={event_type} bottom={event_id} /> },
         { name: 'Deliveries', right: true, cell: ({ deliveries }) => deliveries },
@@ -166,14 +187,11 @@ export function CustomersPage() {
   return (
     <DataList<Customer>
       title="Customers"
+      noun="customers"
       url={urls.admin.customers}
       search="Name, email or mobile"
       empty="No customers yet"
-      filters={[
-        { name: 'is_active', label: 'On and off', options: [['true', 'Switched on'], ['false', 'Switched off']] },
-        { name: 'verified', label: 'Any email state', options: [['true', 'Email confirmed'], ['false', 'Not confirmed']] },
-        ...dates,
-      ]}
+      filters={customerFilters}
       columns={[
         { name: 'Customer', cell: ({ full_name, email }) => <Two top={full_name} bottom={email} /> },
         { name: 'Mobile', cell: ({ mobile }) => <span className="numbers">{mobile}</span> },
@@ -220,10 +238,11 @@ export function AuditPage() {
   return (
     <DataList<AuditLog>
       title="Audit log"
+      noun="changes"
       url={urls.admin.audit}
       search="SKU, product, person or reason"
       empty="Nothing has changed yet"
-      filters={[{ name: 'action', label: 'Any change', options: choices('created', 'updated', 'deleted', 'stock') }, ...dates]}
+      filters={auditFilters}
       columns={[
         { name: 'When', cell: ({ created_at }) => <span className="whitespace-nowrap">{moment(created_at)}</span> },
         { name: 'Product', cell: (log) => <Two top={<Link className={link} to={`/admin/products/${log.product}`}>{log.product_name}</Link>} bottom={log.sku} /> },
@@ -243,10 +262,11 @@ export function EmailsPage() {
     <>
       <DataList<EmailLog>
         title="Emails"
+        noun="emails"
         url={urls.admin.emails}
         search="Address or subject"
         empty="No emails yet"
-        filters={[{ name: 'status', label: 'Any status', options: choices('queued', 'sending', 'sent', 'failed', 'dropped') }, ...dates]}
+        filters={emailFilters}
         columns={[
           { name: 'Email', cell: (email) => <Two top={<button className={`text-left ${link}`} onClick={() => setOpen(email)}>{email.subject}</button>} bottom={email.to} /> },
           { name: 'Status', cell: ({ status }) => <Badge status={status} /> },
@@ -271,13 +291,11 @@ export function AlertsPage() {
   return (
     <DataList<Alert>
       title="Alerts"
+      noun="alerts"
       url={urls.admin.alerts}
       search="Message"
       empty="No alerts. Everything is fine"
-      filters={[
-        { name: 'open', label: 'Open and resolved', options: [['true', 'Open'], ['false', 'Resolved']] },
-        { name: 'kind', label: 'Any kind', options: choices('low_stock', 'email_failed', 'payment_mismatch', 'late_payment', 'refund_failed', 'webhook_failed') },
-      ]}
+      filters={alertFilters}
       columns={[
         {
           name: 'Alert',

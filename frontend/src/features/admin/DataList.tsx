@@ -1,122 +1,150 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { Button, Empty, Failed, Loading, Pager, SearchBox } from '../../components/ui'
+import { ListToolbar } from '../../components/filters/ListToolbar'
+import { useListFilters, type FilterDef, type Option } from '../../components/filters/filters'
+import { Button, Empty, Failed, Loading, Pager } from '../../components/ui'
 import { get } from '../../lib/api'
-import { count } from '../../lib/format'
 import type { Page } from '../../lib/types'
-import { useListParams } from '../../lib/useListParams'
+import { useWide } from '../../lib/useWide'
 
 export type Column<T> = { name: string; right?: boolean; cell: (row: T) => ReactNode }
-export type Filter =
-  | { name: string; label: string; options: readonly (readonly [string, string])[] }
-  | { name: string; label: string; type: 'date' | 'number' }
 
 type Props<T> = {
   title: string
   url: string
   search: string
+  /** What a row is, such as "orders". */
+  noun: string
   columns: Column<T>[]
-  filters?: Filter[]
+  filters?: FilterDef[]
+  sorts?: Option[]
   action?: ReactNode
   empty: string
 }
 
-const control = 'h-11 rounded-xl border border-line bg-white px-3'
+const none: FilterDef[] = []
 
-/** Every admin list: filters in the address, search, a table and pages. */
-export function DataList<T extends { id: number }>({ title, url, search, columns, filters = [], action, empty }: Props<T>) {
-  const { query, get: param, set, clear } = useListParams()
-  const { data, error, isLoading, isPlaceholderData, refetch } = useQuery({
+/**
+ * Every admin list. The title and the filters stay at the top and the pages at the bottom: only the rows
+ * between them scroll. A phone gets a card for each row instead of a table.
+ */
+export function DataList<T extends { id: number }>({ title, url, search, noun, columns, filters: defs = none, sorts, action, empty }: Props<T>) {
+  const filters = useListFilters(defs)
+  const { query, set } = filters
+  const size = Number(query.page_size) || 20
+  const wide = useWide()
+  const { data, error, isLoading, isFetching, isPlaceholderData, refetch } = useQuery({
     queryKey: ['admin', 'list', url, query],
-    queryFn: () => get<Page<T>>(url, query),
+    queryFn: ({ signal }) => get<Page<T>>(url, { params: query, signal }),
     placeholderData: keepPreviousData,
   })
-  const filtered = Object.keys(query).some((name) => name !== 'page')
+  const rows = data?.results ?? []
 
   return (
-    <>
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-[2.1rem]">
-          {title} {data && <span className="numbers text-[1.3rem] font-medium text-muted">{count(data.count)}</span>}
-        </h1>
-        {action}
-      </div>
-      <div className="mb-5 flex flex-wrap items-end gap-3">
-        <div className="w-full sm:w-72">
-          <SearchBox label={`Search ${title.toLowerCase()}`} placeholder={search} value={param('search')} onChange={(text) => set('search', text)} />
+    <div className="flex h-full flex-col">
+      <div className="px-4 pb-4 pt-5 sm:px-8">
+        <div className="mb-4 flex min-h-11 flex-wrap items-center justify-between gap-3">
+          <h1 className="title">{title}</h1>
+          {action}
         </div>
-        {filters.map((filter) =>
-          'options' in filter ? (
-            <select key={filter.name} aria-label={filter.label} className={control} value={param(filter.name)} onChange={(event) => set(filter.name, event.target.value)}>
-              <option value="">{filter.label}</option>
-              {filter.options.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <label key={filter.name} className="flex items-center gap-2 text-[0.92rem] text-muted">
-              {filter.label}
-              <input
-                type={filter.type}
-                min={filter.type === 'number' ? 0 : undefined}
-                value={param(filter.name)}
-                onChange={(event) => set(filter.name, event.target.value)}
-                className={`${control} text-ink ${filter.type === 'number' ? 'w-24' : ''}`}
-              />
-            </label>
-          ),
-        )}
-        {filtered && (
-          <Button look="plain" size="sm" className="min-h-11" onClick={clear}>
-            Clear
-          </Button>
+        <ListToolbar filters={filters} search={search} busy={isFetching} sorts={sorts} />
+      </div>
+
+      {/* A new page or filter starts at the top again. */}
+      <div key={JSON.stringify(query)} className={`min-h-0 flex-1 overflow-auto border-t border-line transition-opacity ${isPlaceholderData ? 'opacity-50' : ''}`}>
+        {isLoading ? (
+          <Loading />
+        ) : !data ? (
+          <div className="p-4 sm:px-8">
+            <Failed error={error} retry={refetch} />
+          </div>
+        ) : !rows.length ? (
+          <div className="p-4 sm:px-8 sm:pt-6">
+            <Empty title={filters.chips.length ? 'Nothing matches these filters' : empty}>
+              {!!filters.chips.length && (
+                <Button look="plain" onClick={filters.clear}>
+                  Clear all filters
+                </Button>
+              )}
+            </Empty>
+          </div>
+        ) : wide ? (
+          <Table columns={columns} rows={rows} />
+        ) : (
+          <Cards columns={columns} rows={rows} />
         )}
       </div>
 
-      {isLoading ? (
-        <Loading />
-      ) : !data ? (
-        <Failed error={error} retry={refetch} />
-      ) : data.results.length === 0 ? (
-        <Empty title={filtered ? 'Nothing matches these filters' : empty} />
-      ) : (
-        <>
-          <div className={`overflow-x-auto rounded-2xl border border-line ${isPlaceholderData ? 'opacity-60' : ''}`}>
-            <table className="w-full text-left text-[0.95rem]">
-              <thead className="bg-wash text-[0.86rem] text-muted">
-                <tr>
-                  {columns.map(({ name, right }) => (
-                    <th key={name} scope="col" className={`whitespace-nowrap px-4 py-3 font-semibold ${right ? 'text-right' : ''}`}>
-                      {name}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {data.results.map((row) => (
-                  <tr key={row.id} className="align-middle hover:bg-wash/60">
-                    {columns.map(({ name, right, cell }) => (
-                      <td key={name} className={`px-4 py-3 ${right ? 'numbers whitespace-nowrap text-right' : ''}`}>
-                        {cell(row)}
-                      </td>
-                    ))}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <Pager page={data.page} pages={data.total_pages} onChange={(page) => set('page', page)} />
-        </>
+      {!!data?.count && (
+        <div className="border-t border-line bg-white px-4 py-3 sm:px-8">
+          <Pager
+            data={data}
+            size={size}
+            noun={noun}
+            onPage={(page) => set('page', String(page))}
+            onSize={(next) => set('page_size', String(next))}
+          />
+        </div>
       )}
-    </>
+    </div>
+  )
+}
+
+type Rows<T> = { columns: Column<T>[]; rows: T[] }
+
+function Table<T extends { id: number }>({ columns, rows }: Rows<T>) {
+  return (
+    <table className="w-full text-left text-[0.93rem]">
+      <thead className="sticky top-0 z-10 bg-wash text-[0.85rem] text-muted">
+        <tr>
+          {columns.map(({ name, right }) => (
+            <th key={name} scope="col" className={`whitespace-nowrap px-4 py-2.5 font-semibold first:pl-8 last:pr-8 ${right ? 'text-right' : ''}`}>
+              {name}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line">
+        {rows.map((row) => (
+          <tr key={row.id} className="hover:bg-wash/70">
+            {columns.map(({ name, right, cell }) => (
+              <td key={name} className={`px-4 py-2.5 first:pl-8 last:pr-8 ${right ? 'numbers whitespace-nowrap text-right' : ''}`}>
+                {cell(row)}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  )
+}
+
+function Cards<T extends { id: number }>({ columns: [first, ...rest], rows }: Rows<T>) {
+  return (
+    <ul className="divide-y divide-line">
+      {rows.map((row) => (
+        <li key={row.id} className="px-4 py-4 sm:px-8">
+          {first.cell(row)}
+          <dl className="mt-3 space-y-1.5 text-[0.93rem]">
+            {rest.map(({ name, cell }) => {
+              const value = cell(row)
+              return value || value === 0 ? (
+                <div key={name} className="flex items-baseline justify-between gap-6">
+                  <dt className="shrink-0 text-muted">{name}</dt>
+                  <dd className="min-w-0 break-words text-right">{value}</dd>
+                </div>
+              ) : null
+            })}
+          </dl>
+        </li>
+      ))}
+    </ul>
   )
 }
 
 export function Two({ top, bottom }: { top: ReactNode; bottom: ReactNode }) {
   return (
-    <div className="min-w-40 leading-snug">
+    <div className="min-w-0 break-words leading-snug lg:min-w-40">
       <div className="font-semibold">{top}</div>
       <div className="text-[0.86rem] text-muted">{bottom}</div>
     </div>

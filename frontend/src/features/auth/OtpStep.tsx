@@ -54,7 +54,7 @@ export function CodeInput({ value, onChange, error }: { value: string; onChange:
       error={error}
       value={value}
       onChange={(event) => onChange(event.target.value.replace(/\D/g, '').slice(0, 6))}
-      className="numbers h-16 text-center text-[1.9rem] font-bold tracking-[0.4em]"
+      className="numbers h-15 text-center text-[1.7rem] font-bold tracking-[0.4em]"
     />
   )
 }
@@ -73,7 +73,7 @@ export function OtpStep({ first, email, onBack }: { first: Challenge; email: str
     onSuccess: (session) => {
       client.clear()
       useAuth.getState().signIn(session)
-      toast(isNew ? `Welcome to Thela, ${session.user.full_name.split(' ')[0]}.` : 'You are signed in.')
+      toast(isNew ? `Welcome to Cartwell, ${session.user.full_name.split(' ')[0]}.` : 'You are signed in.')
       // Only a path inside this site. "//evil.example" would leave it.
       const next = params.get('next') ?? ''
       const safe = /^\/(?![/\\])/.test(next) ? next : null

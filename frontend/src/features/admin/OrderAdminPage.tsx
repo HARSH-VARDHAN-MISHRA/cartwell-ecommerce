@@ -16,7 +16,7 @@ export function OrderAdminPage() {
   const [cancelling, setCancelling] = useState(false)
   const { data: order, error, isLoading, refetch } = useQuery({
     queryKey: ['admin', 'order', id],
-    queryFn: () => get<AdminOrder>(urls.admin.order(id)),
+    queryFn: ({ signal }) => get<AdminOrder>(urls.admin.order(id), { signal }),
   })
   const done = () => client.invalidateQueries({ queryKey: ['admin'] })
   const move = useMutation({
@@ -39,7 +39,7 @@ export function OrderAdminPage() {
       </Link>
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-4">
-          <h1 className="text-[2.1rem]">{order.number}</h1>
+          <h1 className="title">{order.number}</h1>
           <Badge status={order.status} />
         </div>
         <div className="flex gap-3">
@@ -69,12 +69,12 @@ export function OrderAdminPage() {
         <Items order={order} />
         <div className="space-y-8">
           <section>
-            <h2 className="mb-2 text-2xl">Stock</h2>
+            <h2 className="mb-2 text-xl">Stock</h2>
             <p>{order.stock_held ? 'This order has taken its stock.' : 'The stock of this order was given back.'}</p>
           </section>
           <AddressBlock order={order} />
           <section>
-            <h2 className="mb-2 text-2xl">Payments</h2>
+            <h2 className="mb-2 text-xl">Payments</h2>
             {order.payments.length === 0 && <p className="text-muted">The customer has not started a payment.</p>}
             <ul className="space-y-4">
               {order.payments.map((payment) => (

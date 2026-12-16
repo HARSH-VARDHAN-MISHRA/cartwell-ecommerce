@@ -34,7 +34,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <h1 className="display mb-8 mt-2 text-[clamp(2.2rem,5vw,3.4rem)] text-blue">Your profile</h1>
+      <h1 className="title mb-8 mt-2">Your profile</h1>
       <div className="grid max-w-4xl gap-12 md:grid-cols-2">
         <form
           className="space-y-5"
@@ -43,7 +43,7 @@ export function ProfilePage() {
             save.mutate()
           }}
         >
-          <h2 className="text-2xl">Details</h2>
+          <h2 className="text-xl">Details</h2>
           <Input label="Full name" required autoComplete="name" value={details.full_name} error={detailErrors.full_name} onChange={(event) => setDetails({ ...details, full_name: event.target.value })} />
           <Input label="Mobile number" required type="tel" autoComplete="tel-national" value={details.mobile} error={detailErrors.mobile} onChange={(event) => setDetails({ ...details, mobile: event.target.value })} />
           <Input label="Email" value={user!.email} disabled hint="Your email is how you sign in, so it cannot be changed here." className="bg-wash text-muted" />
@@ -58,7 +58,7 @@ export function ProfilePage() {
             change.mutate()
           }}
         >
-          <h2 className="text-2xl">Password</h2>
+          <h2 className="text-xl">Password</h2>
           <Input label="Current password" type="password" required autoComplete="current-password" value={passwords.current_password} error={passwordErrors.current_password} onChange={(event) => setPasswords({ ...passwords, current_password: event.target.value })} />
           <Input label="New password" type="password" required autoComplete="new-password" hint="This signs you out on your other devices." value={passwords.new_password} error={passwordErrors.new_password} onChange={(event) => setPasswords({ ...passwords, new_password: event.target.value })} />
           <Button type="submit" busy={change.isPending}>
