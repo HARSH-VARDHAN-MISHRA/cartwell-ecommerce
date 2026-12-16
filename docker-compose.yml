@@ -98,7 +98,14 @@ services:
     ports:
       - "127.0.0.1:8080:80"
     volumes:
-      - media:/media:ro
+      # nocopy: this image has a /media folder of its own. Without it, Docker can copy that folder into the
+      # volume, owned by root, and the app may not save pictures.
+      - type: volume
+        source: media
+        target: /media
+        read_only: true
+        volume:
+          nocopy: true
     depends_on:
       backend:
         condition: service_healthy

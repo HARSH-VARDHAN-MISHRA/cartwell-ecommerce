@@ -6,6 +6,7 @@ drf-spectacular==0.30.0
 psycopg[binary]==3.3.10
 redis==6.4.0
 celery==5.7.0
+packaging==26.4  # Celery needs it to talk to Redis, but does not install it
 razorpay==2.0.1
 Pillow==13.0.0
 gunicorn==27.0.1
