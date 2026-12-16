@@ -40,7 +40,7 @@ class EmailLogSerializer(serializers.ModelSerializer):
 
 
 class EmailQuery(DatedListQuery):
-    status = serializers.ChoiceField(EmailLog.Status.choices, required=False)
+    status = serializers.ListField(child=serializers.ChoiceField(EmailLog.Status.choices), required=False)
     kind = serializers.CharField(required=False)
 
 
@@ -50,10 +50,10 @@ class EmailQuery(DatedListQuery):
 def email_list(request):
     query = read_query(request, EmailQuery)
     emails = filter_dates(EmailLog.objects.defer("html"), query)
-    if "status" in query:
-        emails = emails.filter(status=query["status"])
-    if "kind" in query:
-        emails = emails.filter(kind=query["kind"])
+    if query.get("status"):
+        emails = emails.filter(status__in=query["status"])
+    if query.get("kind"):
+        emails = emails.filter(kind__in=query["kind"])
     if query.get("search"):
         emails = emails.filter(Q(to__icontains=query["search"]) | Q(subject__icontains=query["search"]))
     return paginate(emails, query, EmailLogSerializer, request)

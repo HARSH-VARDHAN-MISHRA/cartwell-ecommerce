@@ -143,7 +143,7 @@ class AdminOrderSerializer(OrderSerializer):
 
 
 class OrderQuery(DatedListQuery):
-    status = serializers.ChoiceField(Order.Status.choices, required=False)
+    status = serializers.ListField(child=serializers.ChoiceField(Order.Status.choices), required=False)
 
 
 class AdminOrderQuery(OrderQuery):

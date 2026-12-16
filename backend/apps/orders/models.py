@@ -69,7 +69,7 @@ class Order(TimeStamped):
 
     @property
     def number(self):
-        return f"TH-{self.id:05d}"
+        return f"CW-{self.id:05d}"
 
 
 class OrderItem(models.Model):

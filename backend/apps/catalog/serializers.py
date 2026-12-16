@@ -140,4 +140,4 @@ class AdminProductQuery(ProductQuery, DatedListQuery):
 
 class AuditLogQuery(DatedListQuery):
     product = serializers.IntegerField(required=False)
-    action = serializers.ChoiceField(AuditLog.Action.choices, required=False)
+    action = serializers.ListField(child=serializers.ChoiceField(AuditLog.Action.choices), required=False)

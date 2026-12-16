@@ -32,7 +32,7 @@ def test_checkout(customer, admin):
     assert CartItem.objects.count() == 0
     log = AuditLog.objects.get()
     assert (log.order_id, log.actor, log.reason) == (order["id"], customer.user, f"Sold in {order['number']}")
-    assert {message.to[0] for message in mail.outbox} == {customer.user.email, "admin@thela.example"}
+    assert {message.to[0] for message in mail.outbox} == {customer.user.email, "admin@cartwell.example"}
 
     # Later edits to the product do not change the order.
     admin.api.patch(f"/api/admin/products/{product.id}/", {"name": "New name", "price": "999"})
@@ -102,6 +102,8 @@ def test_admin_order_steps(customer, admin):
     assert admin.api.post(f"{url}/deliver/").json()["status"] == "delivered"
     assert admin.api.get("/api/admin/orders/", {"search": order["number"]}).json()["count"] == 1
     assert admin.api.get("/api/admin/orders/", {"status": "paid"}).json()["count"] == 0
+    both = admin.api.get("/api/admin/orders/", {"status": ["paid", "delivered"]}).json()
+    assert both["count"] == 1
 
 
 def test_admin_cancel(customer, admin):

@@ -1,6 +1,6 @@
 openapi: 3.0.3
 info:
-  title: Thela API
+  title: Cartwell API
   version: 1.0.0
   description: |-
     E-commerce and inventory management.
@@ -16,22 +16,23 @@ paths:
       - in: query
         name: kind
         schema:
-          enum:
-          - low_stock
-          - email_failed
-          - payment_mismatch
-          - late_payment
-          - refund_failed
-          - webhook_failed
-          type: string
-          minLength: 1
-        description: |-
-          * `low_stock` - Low stock
-          * `email_failed` - Email failed
-          * `payment_mismatch` - Payment mismatch
-          * `late_payment` - Late or double payment
-          * `refund_failed` - Refund failed
-          * `webhook_failed` - Webhook failed
+          type: array
+          items:
+            enum:
+            - low_stock
+            - email_failed
+            - payment_mismatch
+            - late_payment
+            - refund_failed
+            - webhook_failed
+            type: string
+            description: |-
+              * `low_stock` - Low stock
+              * `email_failed` - Email failed
+              * `payment_mismatch` - Payment mismatch
+              * `late_payment` - Late or double payment
+              * `refund_failed` - Refund failed
+              * `webhook_failed` - Webhook failed
       - in: query
         name: open
         schema:
@@ -90,18 +91,19 @@ paths:
       - in: query
         name: action
         schema:
-          enum:
-          - created
-          - updated
-          - deleted
-          - stock
-          type: string
-          minLength: 1
-        description: |-
-          * `created` - Created
-          * `updated` - Updated
-          * `deleted` - Deleted
-          * `stock` - Stock
+          type: array
+          items:
+            enum:
+            - created
+            - updated
+            - deleted
+            - stock
+            type: string
+            description: |-
+              * `created` - Created
+              * `updated` - Updated
+              * `deleted` - Deleted
+              * `stock` - Stock
       - in: query
         name: created_from
         schema:
@@ -387,20 +389,21 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - queued
-          - sending
-          - sent
-          - failed
-          - dropped
-          type: string
-          minLength: 1
-        description: |-
-          * `queued` - Queued
-          * `sending` - Sending
-          * `sent` - Sent
-          * `failed` - Failed
-          * `dropped` - Dropped
+          type: array
+          items:
+            enum:
+            - queued
+            - sending
+            - sent
+            - failed
+            - dropped
+            type: string
+            description: |-
+              * `queued` - Queued
+              * `sending` - Sending
+              * `sent` - Sent
+              * `failed` - Failed
+              * `dropped` - Dropped
       tags:
       - 'Admin: emails'
       security:
@@ -469,24 +472,25 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - pending_payment
-          - paid
-          - shipped
-          - delivered
-          - payment_failed
-          - expired
-          - cancelled
-          type: string
-          minLength: 1
-        description: |-
-          * `pending_payment` - Waiting for payment
-          * `paid` - Paid
-          * `shipped` - Shipped
-          * `delivered` - Delivered
-          * `payment_failed` - Payment failed
-          * `expired` - Expired
-          * `cancelled` - Cancelled
+          type: array
+          items:
+            enum:
+            - pending_payment
+            - paid
+            - shipped
+            - delivered
+            - payment_failed
+            - expired
+            - cancelled
+            type: string
+            description: |-
+              * `pending_payment` - Waiting for payment
+              * `paid` - Paid
+              * `shipped` - Shipped
+              * `delivered` - Delivered
+              * `payment_failed` - Payment failed
+              * `expired` - Expired
+              * `cancelled` - Cancelled
       tags:
       - 'Admin: orders'
       security:
@@ -622,22 +626,23 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - created
-          - pending
-          - captured
-          - failed
-          - refund_pending
-          - refunded
-          type: string
-          minLength: 1
-        description: |-
-          * `created` - Created
-          * `pending` - Pending
-          * `captured` - Captured
-          * `failed` - Failed
-          * `refund_pending` - Refund Pending
-          * `refunded` - Refunded
+          type: array
+          items:
+            enum:
+            - created
+            - pending
+            - captured
+            - failed
+            - refund_pending
+            - refunded
+            type: string
+            description: |-
+              * `created` - Created
+              * `pending` - Pending
+              * `captured` - Captured
+              * `failed` - Failed
+              * `refund_pending` - Refund Pending
+              * `refunded` - Refunded
       tags:
       - 'Admin: payments'
       security:
@@ -970,16 +975,17 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - received
-          - processed
-          - failed
-          type: string
-          minLength: 1
-        description: |-
-          * `received` - Received
-          * `processed` - Processed
-          * `failed` - Failed
+          type: array
+          items:
+            enum:
+            - received
+            - processed
+            - failed
+            type: string
+            description: |-
+              * `received` - Received
+              * `processed` - Processed
+              * `failed` - Failed
       tags:
       - 'Admin: payments'
       security:
@@ -1384,24 +1390,25 @@ paths:
       - in: query
         name: status
         schema:
-          enum:
-          - pending_payment
-          - paid
-          - shipped
-          - delivered
-          - payment_failed
-          - expired
-          - cancelled
-          type: string
-          minLength: 1
-        description: |-
-          * `pending_payment` - Waiting for payment
-          * `paid` - Paid
-          * `shipped` - Shipped
-          * `delivered` - Delivered
-          * `payment_failed` - Payment failed
-          * `expired` - Expired
-          * `cancelled` - Cancelled
+          type: array
+          items:
+            enum:
+            - pending_payment
+            - paid
+            - shipped
+            - delivered
+            - payment_failed
+            - expired
+            - cancelled
+            type: string
+            description: |-
+              * `pending_payment` - Waiting for payment
+              * `paid` - Paid
+              * `shipped` - Shipped
+              * `delivered` - Delivered
+              * `payment_failed` - Payment failed
+              * `expired` - Expired
+              * `cancelled` - Cancelled
       tags:
       - Orders
       security:

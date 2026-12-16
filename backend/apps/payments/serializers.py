@@ -66,8 +66,8 @@ class WebhookEventSerializer(serializers.ModelSerializer):
 
 
 class PaymentQuery(DatedListQuery):
-    status = serializers.ChoiceField(Payment.Status.choices, required=False)
+    status = serializers.ListField(child=serializers.ChoiceField(Payment.Status.choices), required=False)
 
 
 class WebhookQuery(DatedListQuery):
-    status = serializers.ChoiceField(WebhookEvent.Status.choices, required=False)
+    status = serializers.ListField(child=serializers.ChoiceField(WebhookEvent.Status.choices), required=False)

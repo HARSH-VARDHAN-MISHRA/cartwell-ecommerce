@@ -229,8 +229,8 @@ def simulator(request):
 def payment_list(request):
     query = read_query(request, PaymentQuery)
     payments = filter_dates(Payment.objects.select_related("order__customer").defer("raw"), query)
-    if "status" in query:
-        payments = payments.filter(status=query["status"])
+    if query.get("status"):
+        payments = payments.filter(status__in=query["status"])
     if query.get("search"):
         text = query["search"].strip()
         match = (
@@ -238,7 +238,7 @@ def payment_list(request):
             | Q(razorpay_payment_id__icontains=text)
             | Q(order__customer__email__icontains=text)
         )
-        digits = text.upper().removeprefix("TH-")
+        digits = text.upper().removeprefix("CW-")
         if digits.isascii() and digits.isdigit() and len(digits) <= 12:
             match |= Q(order=int(digits))
         payments = payments.filter(match)
@@ -251,8 +251,8 @@ def payment_list(request):
 def webhook_event_list(request):
     query = read_query(request, WebhookQuery)
     events = filter_dates(WebhookEvent.objects.defer("payload"), query)
-    if "status" in query:
-        events = events.filter(status=query["status"])
+    if query.get("status"):
+        events = events.filter(status__in=query["status"])
     if query.get("search"):
         text = query["search"]
         events = events.filter(Q(event_id__icontains=text) | Q(event_type__icontains=text))

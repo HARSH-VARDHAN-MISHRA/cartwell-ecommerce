@@ -93,7 +93,7 @@ class Command(BaseCommand):
     def make_user(self, name, email, mobile, role=User.Role.CUSTOMER):
         user = User(full_name=name, email=email, mobile=mobile, role=role, is_active=True)
         user.email_verified_at = timezone.now()
-        user.set_password(os.getenv("DEMO_PASSWORD") or "thela-demo-2026")
+        user.set_password(os.getenv("DEMO_PASSWORD") or "cartwell-demo-2026")
         user.save()
         return user
 

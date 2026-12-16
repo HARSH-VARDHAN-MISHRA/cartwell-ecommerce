@@ -26,8 +26,8 @@ ADMIN_ORDERS = ORDERS.select_related("customer")
 def order_list(request):
     query = read_query(request, AdminOrderQuery)
     orders = filter_dates(ADMIN_ORDERS, query)
-    if "status" in query:
-        orders = orders.filter(status=query["status"])
+    if query.get("status"):
+        orders = orders.filter(status__in=query["status"])
     if "customer" in query:
         orders = orders.filter(customer=query["customer"])
     if query.get("search"):
@@ -37,7 +37,7 @@ def order_list(request):
             | Q(customer__full_name__icontains=text)
             | Q(ship_phone__contains=text)
         )
-        number = re.fullmatch(r"(?:TH-?)?([0-9]{1,12})", text, re.IGNORECASE)
+        number = re.fullmatch(r"(?:CW-?)?([0-9]{1,12})", text, re.IGNORECASE)
         if number:
             match |= Q(id=int(number[1]))
         orders = orders.filter(match)

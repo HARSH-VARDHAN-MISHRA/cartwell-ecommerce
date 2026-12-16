@@ -96,8 +96,8 @@ def order_list(request):
     if request.method == "GET":
         query = read_query(request, OrderQuery)
         orders = filter_dates(ORDERS.filter(customer=request.user), query)
-        if "status" in query:
-            orders = orders.filter(status=query["status"])
+        if query.get("status"):
+            orders = orders.filter(status__in=query["status"])
         return paginate(orders, query, OrderSerializer, request)
 
     # --- Checkout

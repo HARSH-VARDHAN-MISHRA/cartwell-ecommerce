@@ -48,7 +48,7 @@ def test_register_verify_and_emails(api):
     assert [message.to[0] for message in mail.outbox] == [
         "asha@example.com",  # the code
         "asha@example.com",  # welcome
-        "admin@thela.example",  # new customer
+        "admin@cartwell.example",  # new customer
     ]
 
 

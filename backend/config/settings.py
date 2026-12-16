@@ -121,7 +121,7 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
 }
 SPECTACULAR_SETTINGS = {
-    "TITLE": "Thela API",
+    "TITLE": "Cartwell API",
     "DESCRIPTION": (
         "E-commerce and inventory management.\n\n"
         "**To try private endpoints:** call `/api/auth/login/`, read the code from the mail "
@@ -160,8 +160,8 @@ EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS")
 EMAIL_TIMEOUT = 10
-DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Thela <hello@thela.example>")
-ADMIN_ALERT_EMAIL = os.getenv("ADMIN_ALERT_EMAIL", "admin@thela.example")
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "Cartwell <hello@cartwell.example>")
+ADMIN_ALERT_EMAIL = os.getenv("ADMIN_ALERT_EMAIL", "admin@cartwell.example")
 
 # --- Background work --------------------------------------------------------
 CELERY_BROKER_URL = f"{REDIS_URL}/0"

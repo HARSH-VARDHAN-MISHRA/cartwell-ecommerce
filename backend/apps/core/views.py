@@ -34,7 +34,7 @@ class AlertSerializer(serializers.ModelSerializer):
 
 class AlertQuery(ListQuery):
     open = serializers.BooleanField(required=False)
-    kind = serializers.ChoiceField(Alert.Kind.choices, required=False)
+    kind = serializers.ListField(child=serializers.ChoiceField(Alert.Kind.choices), required=False)
 
 
 @extend_schema(tags=["Admin: alerts"], parameters=[AlertQuery], responses=page_of(AlertSerializer))
@@ -45,8 +45,8 @@ def alert_list(request):
     alerts = Alert.objects.select_related("resolved_by")
     if "open" in query:
         alerts = alerts.filter(resolved_at__isnull=query["open"])
-    if "kind" in query:
-        alerts = alerts.filter(kind=query["kind"])
+    if query.get("kind"):
+        alerts = alerts.filter(kind__in=query["kind"])
     if query.get("search"):
         alerts = alerts.filter(message__icontains=query["search"])
     return paginate(alerts, query, AlertSerializer, request)

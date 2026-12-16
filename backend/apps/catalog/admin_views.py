@@ -266,8 +266,8 @@ def audit_log_list(request):
     logs = filter_dates(AuditLog.objects.all(), query)
     if "product" in query:
         logs = logs.filter(product=query["product"])
-    if "action" in query:
-        logs = logs.filter(action=query["action"])
+    if query.get("action"):
+        logs = logs.filter(action__in=query["action"])
     if query.get("search"):
         text = query["search"]
         logs = logs.filter(

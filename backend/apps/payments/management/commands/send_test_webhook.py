@@ -15,7 +15,7 @@ class Command(BaseCommand):
     help = "Send a signed, fake Razorpay webhook to this app, to show how repeats are handled."
 
     def add_arguments(self, parser):
-        parser.add_argument("--order", required=True, help="The order number, such as TH-00032")
+        parser.add_argument("--order", required=True, help="The order number, such as CW-00032")
         parser.add_argument("--event", choices=EVENTS, default="payment.captured")
         parser.add_argument("--times", type=int, default=1, help="Deliver the same event this many times")
         parser.add_argument("--bad-signature", action="store_true")
@@ -24,7 +24,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("This command only runs with DEBUG on.")
-        order = Order.objects.filter(id=options["order"].upper().removeprefix("TH-")).first()
+        order = Order.objects.filter(id=options["order"].upper().removeprefix("CW-")).first()
         payment = order and order.payments.exclude(razorpay_order_id=None).first()
         if not payment:
             raise CommandError("This order has no started payment. Press 'Pay' on the order page first.")

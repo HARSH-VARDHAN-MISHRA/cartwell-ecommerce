@@ -8,26 +8,26 @@ ITEMS = (
 MESSAGES = {
     # --- To the customer
     "register_otp": (
-        "Your Thela verification code",
+        "Your Cartwell verification code",
         "Confirm your email",
         "Hi {{ name }},\n\nEnter this code to activate your account. "
         "It works once, for {{ minutes }} minutes.",
     ),
     "login_otp": (
-        "Your Thela sign-in code",
+        "Your Cartwell sign-in code",
         "Finish signing in",
         "Hi {{ name }},\n\nEnter this code to sign in. It works once, for {{ minutes }} minutes.\n\n"
         "If this was not you, change your password: someone knows it.",
     ),
     "reset_otp": (
-        "Your Thela password reset code",
+        "Your Cartwell password reset code",
         "Reset your password",
         "Hi {{ name }},\n\nEnter this code to choose a new password. "
         "It works once, for {{ minutes }} minutes.\n\n"
         "If you did not ask for this, you can ignore this email.",
     ),
     "welcome": (
-        "Welcome to Thela",
+        "Welcome to Cartwell",
         "Your account is ready",
         "Hi {{ name }},\n\nYour email is confirmed and your account is active. You can now sign in and shop.",
     ),

@@ -8,7 +8,7 @@ x-env: &env
 
 x-backend: &backend
   build: ./backend
-  image: thela-backend
+  image: cartwell-backend
   init: true
   restart: unless-stopped
   env_file: *env
@@ -42,6 +42,8 @@ services:
     image: redis:7-alpine
     restart: unless-stopped
     command: redis-server --appendonly yes
+    ports:
+      - "127.0.0.1:6380:6379" # for running the Python code outside Docker
     volumes:
       - redis:/data
     healthcheck:
@@ -54,7 +56,8 @@ services:
     image: axllent/mailpit
     restart: unless-stopped
     ports:
-      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:8025:8025" # the emails, in a browser
+      - "127.0.0.1:1025:1025" # for running the Python code outside Docker
 
   # Runs once at every start: creates the tables, and the demo shop if there are no products yet.
   migrate:
@@ -90,7 +93,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: thela-frontend
+    image: cartwell-frontend
     restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"
