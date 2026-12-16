@@ -1,0 +1,90 @@
+from django.conf import settings
+from django.db import models
+from django.db.models import Q
+
+from apps.catalog.models import Product
+from apps.core.models import TimeStamped
+
+
+class Cart(TimeStamped):
+    """One for each customer. Checkout locks this row, so a double click waits here."""
+
+    customer = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+
+
+class CartItem(TimeStamped):
+    cart = models.ForeignKey(Cart, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.CASCADE)
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(fields=["cart", "product"], name="cart_item_once_per_product"),
+            models.CheckConstraint(condition=Q(quantity__gte=1), name="cart_item_quantity_positive"),
+        ]
+
+
+class Order(TimeStamped):
+    class Status(models.TextChoices):
+        PENDING_PAYMENT = "pending_payment", "Waiting for payment"
+        PAID = "paid", "Paid"
+        SHIPPED = "shipped", "Shipped"
+        DELIVERED = "delivered", "Delivered"
+        PAYMENT_FAILED = "payment_failed", "Payment failed"
+        EXPIRED = "expired", "Expired"
+        CANCELLED = "cancelled", "Cancelled"
+
+    customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT, db_index=True
+    )
+    total = models.DecimalField(max_digits=12, decimal_places=2)
+    idempotency_key = models.UUIDField()
+    # "Is this order holding stock right now?" It makes "give the stock back once" simple.
+    stock_held = models.BooleanField(default=False)
+    expires_at = models.DateTimeField(db_index=True)
+
+    ship_name = models.CharField(max_length=120)
+    ship_phone = models.CharField(max_length=10)
+    ship_address = models.CharField(max_length=300)
+    ship_city = models.CharField(max_length=80)
+    ship_state = models.CharField(max_length=80)
+    ship_pincode = models.CharField(max_length=6)
+
+    paid_at = models.DateTimeField(null=True, blank=True)
+    shipped_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
+    )
+    cancel_reason = models.CharField(max_length=200, blank=True)
+
+    class Meta:
+        ordering = ["-id"]
+        constraints = [
+            models.UniqueConstraint(fields=["customer", "idempotency_key"], name="order_once_per_key"),
+        ]
+
+    @property
+    def number(self):
+        return f"TH-{self.id:05d}"
+
+
+class OrderItem(models.Model):
+    """Name, SKU and price are copied, so later edits to the product do not change old orders."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="items")
+    product = models.ForeignKey(Product, on_delete=models.PROTECT)
+    name = models.CharField(max_length=160)
+    sku = models.CharField(max_length=40)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    quantity = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["id"]
+
+    @property
+    def line_total(self):
+        return self.price * self.quantity
