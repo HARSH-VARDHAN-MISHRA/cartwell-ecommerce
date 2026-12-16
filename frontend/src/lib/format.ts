@@ -10,6 +10,9 @@ export const day = (value: string) =>
   new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 export const moment = (value: string) =>
   new Date(value).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const methods: Record<string, string> = { upi: 'UPI', cod: 'Cash', netbanking: 'Net banking' }
+/** How a payment was made, in words. */
+export const payWay = (method: string) => methods[method] ?? words(method)
 /** payment_failed -> Payment failed */
 export function words(value: string) {
   const text = value.replaceAll('_', ' ')

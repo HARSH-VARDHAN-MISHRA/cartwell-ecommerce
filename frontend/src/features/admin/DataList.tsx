@@ -2,7 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { ListToolbar } from '../../components/filters/ListToolbar'
 import { useListFilters, type FilterDef, type Option } from '../../components/filters/filters'
-import { Button, Empty, Failed, Loading, Pager } from '../../components/ui'
+import { TableSkeleton } from '../../components/skeletons'
+import { Button, Empty, Failed, Pager } from '../../components/ui'
 import { get } from '../../lib/api'
 import type { Page } from '../../lib/types'
 import { useWide } from '../../lib/useWide'
@@ -53,7 +54,7 @@ export function DataList<T extends { id: number }>({ title, url, search, noun, c
       {/* A new page or filter starts at the top again. */}
       <div key={JSON.stringify(query)} className={`min-h-0 flex-1 overflow-auto border-t border-line transition-opacity ${isPlaceholderData ? 'opacity-50' : ''}`}>
         {isLoading ? (
-          <Loading />
+          <TableSkeleton columns={columns.length} />
         ) : !data ? (
           <div className="p-4 sm:px-8">
             <Failed error={error} retry={refetch} />

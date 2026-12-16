@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Bell, BookText, CreditCard, History, LayoutDashboard, LogOut, Mail, Package, Store, Tags, Users, Boxes } from 'lucide-react'
+import { Bell, BookText, CreditCard, History, LayoutDashboard, LogOut, Mail, Package, Store, Tags, Truck, Users, Boxes } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, NavLink, Outlet, Route, Routes, useLocation } from 'react-router'
 import { Logo } from '../../components/Logo'
@@ -10,6 +10,7 @@ import type { Alert, Page } from '../../lib/types'
 import { useLogout } from '../shop/ShopLayout'
 import { CategoriesPage } from './CategoriesPage'
 import { DashboardPage } from './DashboardPage'
+import { DeliveryPage } from './DeliveryPage'
 import { AlertsPage, AuditPage, CustomersPage, EmailsPage, OrdersAdminPage, PaymentsPage, ProductsPage, WebhooksPage } from './lists'
 import { OrderAdminPage } from './OrderAdminPage'
 import { ProductEditPage } from './ProductEditPage'
@@ -19,6 +20,7 @@ const links = [
   ['products', 'Products', Boxes],
   ['categories', 'Categories', Tags],
   ['orders', 'Orders', Package],
+  ['delivery', 'Delivery and COD', Truck],
   ['payments', 'Payments', CreditCard],
   ['customers', 'Customers', Users],
   ['audit', 'Audit log', History],
@@ -115,6 +117,7 @@ export default function AdminApp() {
           <Route index element={<DashboardPage />} />
           <Route path="products/:id" element={<ProductEditPage />} />
           <Route path="categories" element={<CategoriesPage />} />
+          <Route path="delivery" element={<DeliveryPage />} />
           <Route path="orders/:id" element={<OrderAdminPage />} />
           <Route path="*" element={<Empty title="This page does not exist" />} />
         </Route>

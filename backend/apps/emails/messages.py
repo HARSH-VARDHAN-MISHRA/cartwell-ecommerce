@@ -2,7 +2,9 @@
 
 ITEMS = (
     "{% for item in order.items.all %}{{ item.quantity }} x {{ item.name }} ({{ item.sku }}), "
-    "Rs {{ item.line_total }}\n{% endfor %}Total: Rs {{ order.total }}"
+    "Rs {{ item.line_total }}\n{% endfor %}Delivery: Rs {{ order.shipping_charge }}\n"
+    "{% if order.is_cod %}Cash on delivery fee: Rs {{ order.cod_fee }}\n{% endif %}"
+    "Total: Rs {{ order.total }}"
 )
 
 MESSAGES = {
@@ -35,7 +37,8 @@ MESSAGES = {
         "We have your order {{ order.number }}",
         "Order {{ order.number }} is placed",
         "Hi {{ order.ship_name }},\n\n"
-        "We are holding these items for you until the payment is complete.\n\n" + ITEMS,
+        "{% if order.is_cod %}We will pack it now. Please keep Rs {{ order.total }} ready for the courier."
+        "{% else %}We are holding these items for you until the payment is complete.{% endif %}\n\n" + ITEMS,
     ),
     "payment_success": (
         "Payment received for {{ order.number }}",
@@ -48,6 +51,15 @@ MESSAGES = {
         "Your payment did not go through",
         "Hi {{ order.ship_name }},\n\nThe payment for order {{ order.number }} failed: {{ reason }}\n\n"
         "You can try again from the order page. If money left your account, your bank returns it.",
+    ),
+    "order_shipped": (
+        "Order {{ order.number }} is on its way",
+        "Your order is on its way",
+        "Hi {{ order.ship_name }},\n\nWe sent order {{ order.number }} today."
+        "{% if order.shipping_estimate %} It usually takes {{ order.shipping_estimate }}.{% endif %}"
+        "{% if order.tracking_number %}\n\n{{ order.courier|default:'Courier' }}, "
+        "tracking number {{ order.tracking_number }}{% endif %}"
+        "{% if order.is_cod %}\n\nPlease keep Rs {{ order.total }} ready for the courier.{% endif %}",
     ),
     "order_cancelled": (
         "Order {{ order.number }} is cancelled",
@@ -100,7 +112,8 @@ MESSAGES = {
     "admin_new_order": (
         "New order {{ order.number }}: Rs {{ order.total }}",
         "New order {{ order.number }}",
-        "Customer: {{ order.customer.email }}\nThese items left the available stock:\n\n" + ITEMS,
+        "Customer: {{ order.customer.email }}\nPayment: {{ order.get_payment_method_display }}\n"
+        "These items left the available stock:\n\n" + ITEMS,
     ),
     "admin_payment_update": (
         "Payment {{ status }}: {{ order.number }}",

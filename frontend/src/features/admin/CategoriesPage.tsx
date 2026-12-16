@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { Badge, Button, Empty, Failed, Input, Loading } from '../../components/ui'
+import { CardsSkeleton } from '../../components/skeletons'
+import { Badge, Button, Empty, Failed, Input } from '../../components/ui'
 import { fieldErrorsOf, get, messageOf, patch, post, remove } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
 import type { Category } from '../../lib/types'
@@ -61,7 +62,7 @@ export function CategoriesPage() {
         </Button>
       </form>
       {isLoading ? (
-        <Loading />
+        <CardsSkeleton count={1} />
       ) : !data ? (
         <Failed error={error} retry={refetch} />
       ) : data.length === 0 ? (
@@ -77,10 +78,10 @@ export function CategoriesPage() {
                 </Link>
               </div>
               <Badge status={category.is_active ? 'active' : 'hidden'} />
-              <Button size="sm" look="plain" disabled={change.isPending} onClick={() => change.mutate({ id: category.id, body: { is_active: !category.is_active } })}>
+              <Button size="sm" look="plain" busy={change.isPending && change.variables.id === category.id && !!change.variables.body} disabled={change.isPending} onClick={() => change.mutate({ id: category.id, body: { is_active: !category.is_active } })}>
                 {category.is_active ? 'Hide' : 'Show'}
               </Button>
-              <Button size="sm" look="danger" disabled={change.isPending} onClick={() => change.mutate({ id: category.id, body: null })}>
+              <Button size="sm" look="danger" busy={change.isPending && change.variables.id === category.id && !change.variables.body} disabled={change.isPending} onClick={() => change.mutate({ id: category.id, body: null })}>
                 Delete
               </Button>
             </li>

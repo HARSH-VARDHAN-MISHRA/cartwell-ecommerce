@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.catalog",
+    "apps.delivery",
     "apps.orders",
     "apps.payments",
     "apps.emails",

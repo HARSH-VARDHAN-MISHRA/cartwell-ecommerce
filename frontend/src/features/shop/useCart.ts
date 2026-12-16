@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocation, useNavigate } from 'react-router'
 import { get, messageOf, put, remove } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
-import type { Cart, Product } from '../../lib/types'
+import type { Cart, CheckoutOptions, Product } from '../../lib/types'
 import { useAuth } from '../../stores/auth'
 import { toast } from '../../stores/toast'
 
@@ -11,13 +11,21 @@ export function useCart() {
   return useQuery({ queryKey: ['cart'], queryFn: ({ signal }) => get<Cart>(urls.cart, { signal }), enabled: isCustomer })
 }
 
+/** Delivery choices with their prices for this cart, and whether it can be paid in cash. */
+export function useCheckoutOptions(enabled = true) {
+  return useQuery({ queryKey: ['cart', 'options'], queryFn: ({ signal }) => get<CheckoutOptions>(urls.checkoutOptions, { signal }), enabled })
+}
+
 /** Set a quantity. 0 removes the product. */
 export function useSetQuantity() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: ({ id, quantity }: { id: number; quantity: number }) =>
       quantity > 0 ? put<Cart>(urls.cartItem(id), { quantity }) : remove<Cart>(urls.cartItem(id)),
-    onSuccess: (cart) => client.setQueryData(['cart'], cart),
+    onSuccess: (cart) => {
+      client.setQueryData(['cart'], cart)
+      return client.invalidateQueries({ queryKey: ['cart', 'options'] })
+    },
     onError: (error) => {
       toast(messageOf(error), 'bad')
       client.invalidateQueries({ queryKey: ['cart'] })
@@ -45,5 +53,5 @@ export function useAddToCart() {
       { onSuccess: () => toast(`${product.name} is in your cart.`) },
     )
   }
-  return { add, busy: setQuantity.isPending || cart.isLoading }
+  return { add, adding: setQuantity.isPending, busy: setQuantity.isPending || cart.isLoading }
 }

@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { FilterPanel } from '../../components/filters/FilterPanel'
 import { FilterChips, ListToolbar } from '../../components/filters/ListToolbar'
 import { options, useListFilters, type FilterDef } from '../../components/filters/filters'
+import { Bone, ProductGridSkeleton } from '../../components/skeletons'
 import { Button, Empty, Failed, Pager, Picture } from '../../components/ui'
 import { get } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
@@ -55,10 +56,10 @@ export function HomePage() {
   const categories = useCategories()
   const defs = useMemo<FilterDef[]>(
     () => [
-      { kind: 'choice', key: 'category', label: 'Category', multi: true, options: (categories.data ?? []).map(({ id, name }) => ({ value: String(id), label: name })) },
+      { kind: 'choice', key: 'category', label: 'Category', multi: true, loading: categories.isLoading, options: (categories.data ?? []).map(({ id, name }) => ({ value: String(id), label: name })) },
       ...fixed,
     ],
-    [categories.data],
+    [categories.data, categories.isLoading],
   )
   const filters = useListFilters(defs)
   const { query, search, values } = filters
@@ -76,6 +77,7 @@ export function HomePage() {
 
   return (
     <>
+      {isFront && products.isLoading && <Bone className="mb-10 h-120 w-full animate-pulse rounded-2xl md:h-100" />}
       {isFront && !!data?.results.length && <Hero products={data.results} onShop={toList} />}
       <div ref={list} className="scroll-mt-32 gap-10 md:scroll-mt-24 lg:grid lg:grid-cols-[14rem_1fr]">
         <aside aria-label="Filters" className="hidden lg:block">
@@ -100,11 +102,7 @@ export function HomePage() {
           {products.isError ? (
             <Failed error={products.error} retry={products.refetch} />
           ) : !data ? (
-            <div className={grid} role="status" aria-label="Loading products">
-              {Array.from({ length: 6 }, (_, index) => (
-                <div key={index} className="aspect-square animate-pulse rounded-xl bg-wash" />
-              ))}
-            </div>
+            <ProductGridSkeleton grid={grid} />
           ) : data.count ? (
             <>
               <ul className={`${grid} transition-opacity ${products.isPlaceholderData ? 'opacity-50' : ''}`}>
@@ -124,6 +122,10 @@ export function HomePage() {
                 />
               </div>
             </>
+          ) : isFront ? (
+            <Empty title="No products yet">
+              <p>The shop is being filled. Please come back soon.</p>
+            </Empty>
           ) : (
             <Empty title="Nothing matches that">
               <p>Try a shorter word, or remove a filter.</p>

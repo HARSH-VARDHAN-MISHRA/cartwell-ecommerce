@@ -2,6 +2,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
+from apps.accounts.models import User
 from apps.catalog.stock import change_stock
 from apps.core.errors import ApiError
 from apps.emails.queue import queue_email
@@ -24,6 +25,9 @@ def release_stock(order, reason, actor=None):
 def cancel_order(orders, order_id, actor, reason):
     """Cancel an order that has not been shipped. Used by the customer and by the administrator.
 
+    One exception: a cash order can be refused at the door. The parcel then comes back unpaid,
+    so an administrator can still cancel it after shipping.
+
     `orders` is the set of orders this person may cancel.
     """
     with transaction.atomic():
@@ -31,11 +35,14 @@ def cancel_order(orders, order_id, actor, reason):
         if order.status == Order.Status.CANCELLED:
             return order  # A repeated click. It is already done.
         was_paid = order.status == Order.Status.PAID
-        if order.status not in (
+        came_back = order.is_cod and order.status == Order.Status.SHIPPED and actor.role == User.Role.ADMIN
+        can_cancel = order.status in (
             Order.Status.PENDING_PAYMENT,
             Order.Status.PAYMENT_FAILED,
+            Order.Status.CONFIRMED,
             Order.Status.PAID,
-        ):
+        )
+        if not can_cancel and not came_back:
             raise ApiError(
                 409, f"This order is {order.get_status_display().lower()}, so it cannot be cancelled."
             )

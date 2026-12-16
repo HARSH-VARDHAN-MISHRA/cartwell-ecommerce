@@ -1,8 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ImagePlus, Trash2 } from 'lucide-react'
+import { ArrowLeft, ImagePlus, LoaderCircle, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
-import { Badge, Button, Dialog, Failed, Input, Loading, Picture, Select, Textarea } from '../../components/ui'
+import { TwoColumnSkeleton } from '../../components/skeletons'
+import { Badge, Button, Dialog, Failed, Input, Picture, Select, Textarea } from '../../components/ui'
 import { api, fieldErrorsOf, get, messageOf, patch, post, remove } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
 import { moment, words } from '../../lib/format'
@@ -15,7 +16,7 @@ export function ProductEditPage() {
   const isNew = id === 'new'
   const product = useQuery({ queryKey: ['admin', 'product', id], queryFn: ({ signal }) => get<AdminProduct>(urls.admin.product(id), { signal }), enabled: !isNew })
   const categories = useQuery({ queryKey: ['admin', 'categories'], queryFn: ({ signal }) => get<Category[]>(urls.admin.categories, { signal }) })
-  if (product.isLoading || categories.isLoading) return <Loading />
+  if (product.isLoading || categories.isLoading) return <TwoColumnSkeleton form />
   if (!isNew && !product.data) return <Failed error={product.error} retry={product.refetch} />
   return (
     <>
@@ -26,6 +27,14 @@ export function ProductEditPage() {
         <h1 className="title">{product.data?.name ?? 'New product'}</h1>
         {product.data && <Badge status={product.data.is_active ? 'active' : 'hidden'} />}
       </div>
+      {isNew && categories.data?.length === 0 && (
+        <p className="mb-6 rounded-xl bg-cream p-4 font-medium text-umber">
+          A product needs a category, and there is none yet.{' '}
+          <Link to="/admin/categories" className="underline underline-offset-4">
+            Make one first
+          </Link>
+        </p>
+      )}
       <div className="grid items-start gap-10 xl:grid-cols-[1fr_24rem]">
         <ProductForm key={id} product={product.data} categories={categories.data ?? []} />
         {product.data && (
@@ -219,14 +228,14 @@ function ImagesBox({ product }: { product: AdminProduct }) {
               onClick={() => erase.mutate(image.id)}
               className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-lg bg-white text-red hover:bg-blush"
             >
-              <Trash2 size={17} />
+              {erase.isPending && erase.variables === image.id ? <LoaderCircle size={17} className="animate-spin" /> : <Trash2 size={17} />}
             </button>
           </div>
         ))}
         {product.images.length < 8 && (
           <label className="relative grid aspect-square cursor-pointer place-items-center rounded-xl border-2 border-dashed border-line text-center text-[0.88rem] font-semibold text-muted focus-within:border-brand hover:border-brand hover:text-brand">
             <span className="grid place-items-center gap-1">
-              <ImagePlus size={22} aria-hidden />
+              {upload.isPending ? <LoaderCircle size={22} className="animate-spin" aria-hidden /> : <ImagePlus size={22} aria-hidden />}
               {upload.isPending ? 'Uploading' : 'Add a picture'}
             </span>
             <input

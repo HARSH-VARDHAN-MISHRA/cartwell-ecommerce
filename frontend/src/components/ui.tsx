@@ -150,20 +150,74 @@ export function SearchBox({ value, onChange, placeholder, label, busy }: SearchP
   )
 }
 
-export function Stepper({ value, max, onChange, disabled, label }: { value: number; max: number; onChange: (value: number) => void; disabled?: boolean; label: string }) {
+type StepperProps = { value: number; max: number; onChange: (value: number) => void; disabled?: boolean; busy?: boolean; label: string }
+
+export function Stepper({ value, max, onChange, disabled, busy, label }: StepperProps) {
   const button = 'grid size-11 place-items-center rounded-lg hover:bg-wash disabled:opacity-35'
   return (
     <div className="inline-flex items-center rounded-lg border border-line bg-white" role="group" aria-label={label}>
       <button type="button" className={button} aria-label="One less" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)}>
         <Minus size={17} />
       </button>
-      <span className="numbers min-w-8 text-center font-semibold" aria-live="polite">
-        {value}
+      <span className="numbers grid min-w-8 place-items-center font-semibold" aria-live="polite" aria-busy={busy}>
+        {busy ? <LoaderCircle size={17} className="animate-spin text-muted" aria-label="Saving" /> : value}
       </span>
       <button type="button" className={button} aria-label="One more" disabled={disabled || value >= max} onClick={() => onChange(value + 1)}>
         <Plus size={17} />
       </button>
     </div>
+  )
+}
+
+/** On or off, saved at once. */
+export function Switch({ on, onChange, label, busy }: { on: boolean; onChange: (on: boolean) => void; label: string; busy?: boolean }) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      aria-busy={busy}
+      disabled={busy}
+      onClick={() => onChange(!on)}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? 'bg-brand' : 'bg-muted/45'}`}
+    >
+      <span className={`absolute left-1 top-1 grid size-5 place-items-center rounded-full bg-white text-brand transition-transform ${on ? 'translate-x-5' : ''}`}>
+        {busy && <LoaderCircle size={14} className="animate-spin" aria-hidden />}
+      </span>
+    </button>
+  )
+}
+
+/** One of several choices, as a card. The whole card can be clicked. */
+export function ChoiceCard({ name, checked, onChoose, title, note, side, disabled }: { name: string; checked: boolean; onChoose: () => void; title: ReactNode; note?: ReactNode; side?: ReactNode; disabled?: boolean }) {
+  return (
+    <label
+      className={`flex items-start gap-3.5 rounded-xl border p-4 transition-colors ${
+        disabled ? 'border-line bg-wash' : checked ? 'cursor-pointer border-brand bg-brand-soft/50 ring-1 ring-brand' : 'cursor-pointer border-line hover:border-muted'
+      }`}
+    >
+      <input type="radio" name={name} checked={checked} onChange={onChoose} disabled={disabled} className="mt-0.5 size-5 shrink-0 accent-brand" />
+      <span className="min-w-0 flex-1 leading-snug">
+        <span className={`block font-semibold ${disabled ? 'text-muted' : ''}`}>{title}</span>
+        {note && <span className="mt-0.5 block text-[0.9rem] text-muted">{note}</span>}
+      </span>
+      {side && <span className="numbers font-semibold">{side}</span>}
+    </label>
+  )
+}
+
+export function Card({ title, action, className = '', children }: { title?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+  return (
+    <section className={`min-w-0 rounded-2xl border border-line bg-white p-5 sm:p-6 ${className}`}>
+      {title && (
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-[1.15rem]">{title}</h2>
+          {action}
+        </div>
+      )}
+      {children}
+    </section>
   )
 }
 
@@ -176,7 +230,7 @@ const calm = 'bg-info-soft text-info'
 const off = 'bg-wash text-muted'
 
 const tones: Record<string, string> = {
-  paid: good, shipped: calm, delivered: good, pending_payment: wait, payment_failed: bad, expired: off, cancelled: off,
+  confirmed: good, paid: good, shipped: calm, delivered: good, pending_payment: wait, payment_failed: bad, expired: off, cancelled: off,
   created: off, pending: wait, captured: good, failed: bad, refund_pending: wait, refunded: calm,
   queued: wait, sending: wait, sent: good, dropped: off, received: wait, processed: good,
   active: good, hidden: off, off: bad, unverified: wait, open: bad, resolved: good,

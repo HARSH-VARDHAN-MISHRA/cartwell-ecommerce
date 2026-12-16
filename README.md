@@ -123,6 +123,7 @@ Copy-Item .env.example .env
 | Setting | What to put there |
 |---|---|
 | `SECRET_KEY` | Any long random text. Required when `DEBUG=false`. |
+| `DEMO_DATA` | `false` starts with an empty shop and only the admin. See [Start with an empty shop](#start-with-an-empty-shop). |
 | `DEMO_PASSWORD` | The password of the two demo accounts. Used when the demo data is made. |
 | `POSTGRES_*` | Name, user and password of the database. The defaults are fine. |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Your Razorpay **test** keys. Empty means the built-in payment window. |
@@ -134,6 +135,19 @@ Copy-Item .env.example .env
 `.env` is never committed. Before going live: `DEBUG=false`, your own `SECRET_KEY` and passwords, https with
 `COOKIE_SECURE=true`, a real mail server and live Razorpay keys. `python manage.py create_admin` makes the first
 administrator.
+
+### Start with an empty shop
+
+To show everything from zero, put `DEMO_DATA=false` in `.env`. Then delete the data and start again. **This removes every
+order, product and account:**
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+Sign in as the admin and go in this order: **Categories**, then **Products** (save one, then add its pictures), and check
+**Delivery and COD**. The shop shows a product at once.
 
 ### Test payments
 
@@ -200,10 +214,16 @@ deleting. Every change goes to an audit log that the database itself refuses to 
 **Orders.** Stock is taken when the order is placed, kept for 15 minutes, and given back if the payment fails, the time
 runs out or the order is cancelled.
 
+**Delivery and cash on delivery.** The admin sets the delivery options, their prices and the amount from which they are
+free. Cash on delivery can be limited by amount and by category, and can have a fee. The PIN code fills in the city and
+state. An order shows each step, the courier and the tracking number.
+
+![An order](docs/images/order.webp)
+
 **Payments.** The result can arrive from the browser, a webhook or a background check, in any order and more than once.
 All three end in one function that counts each payment once.
 
-**Emails.** 18 kinds, sent in the background, tried again on temporary errors, logged with their status.
+**Emails.** 19 kinds, sent in the background, tried again on temporary errors, logged with their status.
 
 **Admin area.** Dashboard with verified revenue, orders, payments, customers, stock, emails, webhooks and alerts.
 
@@ -232,6 +252,7 @@ backend/apps/
   accounts/    users, codes, sessions
   catalog/     products, categories, stock, audit log
   orders/      cart, checkout, order status
+  delivery/    delivery options, rules for cash, PIN codes
   payments/    Razorpay, webhooks, refunds
   emails/      messages, queue, delivery log
   dashboard/   the numbers on the first admin page
@@ -267,7 +288,7 @@ python -m pytest
 | A whole purchase, with Docker running | the project folder | `python scripts/smoke.py` |
 | A whole purchase, without Docker | the project folder | `python scripts/smoke.py http://localhost:5173 http://localhost:1080` |
 
-93 tests run on a real PostgreSQL, because row locks are what is being tested. The concurrency tests use real threads:
+106 tests run on a real PostgreSQL, because row locks are what is being tested. The concurrency tests use real threads:
 20 people buying the last 5 units, the same checkout sent 10 times, a browser and a webhook arriving together. I checked
 that these tests fail when the matching lock is removed.
 

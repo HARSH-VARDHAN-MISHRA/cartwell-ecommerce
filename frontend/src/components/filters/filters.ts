@@ -13,6 +13,8 @@ type ChoiceFilter = {
   key: string
   label: string
   options: Option[]
+  /** The options are still on their way. */
+  loading?: boolean
   /** Tick several, instead of picking one. */
   multi?: boolean
   /** Has a chip when it is set by a link, but cannot be chosen here. */

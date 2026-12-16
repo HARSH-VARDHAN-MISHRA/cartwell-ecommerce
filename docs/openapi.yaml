@@ -234,6 +234,44 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/admin/cod-settings/:
+    get:
+      operationId: admin_cod_settings_get
+      tags:
+      - 'Admin: delivery'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodSettings'
+          description: ''
+    patch:
+      operationId: admin_cod_settings_patch
+      tags:
+      - 'Admin: delivery'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCodSettingsRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCodSettingsRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCodSettingsRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CodSettings'
+          description: ''
   /api/admin/customers/:
     get:
       operationId: admin_customer_list_get
@@ -465,6 +503,17 @@ paths:
           maximum: 100
           minimum: 1
       - in: query
+        name: payment_method
+        schema:
+          enum:
+          - online
+          - cod
+          type: string
+          minLength: 1
+        description: |-
+          * `online` - Online
+          * `cod` - Cash on delivery
+      - in: query
         name: search
         schema:
           type: string
@@ -476,6 +525,7 @@ paths:
           items:
             enum:
             - pending_payment
+            - confirmed
             - paid
             - shipped
             - delivered
@@ -485,6 +535,7 @@ paths:
             type: string
             description: |-
               * `pending_payment` - Waiting for payment
+              * `confirmed` - Confirmed
               * `paid` - Paid
               * `shipped` - Shipped
               * `delivered` - Delivered
@@ -556,6 +607,8 @@ paths:
   /api/admin/orders/{order_id}/deliver/:
     post:
       operationId: admin_order_deliver_post
+      description: Delivered. For a cash order this also records the money, so it
+        counts as revenue from now on.
       parameters:
       - in: path
         name: order_id
@@ -584,6 +637,17 @@ paths:
         required: true
       tags:
       - 'Admin: orders'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShipRequest'
       security:
       - accessToken: []
       responses:
@@ -942,6 +1006,99 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminProduct'
           description: ''
+  /api/admin/shipping-methods/:
+    get:
+      operationId: admin_shipping_list_get
+      tags:
+      - 'Admin: delivery'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShippingMethod'
+          description: ''
+    post:
+      operationId: admin_shipping_list_post
+      tags:
+      - 'Admin: delivery'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShippingMethodRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ShippingMethodRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ShippingMethodRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ShippingMethod'
+          description: ''
+  /api/admin/shipping-methods/{method_id}/:
+    patch:
+      operationId: admin_shipping_detail_patch
+      description: Orders keep a copy of the name and the price, so a method can be
+        changed or deleted at any time.
+      parameters:
+      - in: path
+        name: method_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: delivery'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedShippingMethodRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedShippingMethodRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedShippingMethodRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShippingMethod'
+          description: ''
+    delete:
+      operationId: admin_shipping_detail_delete
+      description: Orders keep a copy of the name and the price, so a method can be
+        changed or deleted at any time.
+      parameters:
+      - in: path
+        name: method_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: delivery'
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
   /api/admin/webhook-events/:
     get:
       operationId: admin_webhook_event_list_get
@@ -1357,6 +1514,22 @@ paths:
                 items:
                   $ref: '#/components/schemas/Category'
           description: ''
+  /api/checkout/options/:
+    get:
+      operationId: checkout_options_get
+      description: The delivery choices for this cart with their prices, and whether
+        it can be paid in cash.
+      tags:
+      - Cart
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutOptions'
+          description: ''
   /api/orders/:
     get:
       operationId: order_list_get
@@ -1383,6 +1556,17 @@ paths:
           maximum: 100
           minimum: 1
       - in: query
+        name: payment_method
+        schema:
+          enum:
+          - online
+          - cod
+          type: string
+          minLength: 1
+        description: |-
+          * `online` - Online
+          * `cod` - Cash on delivery
+      - in: query
         name: search
         schema:
           type: string
@@ -1394,6 +1578,7 @@ paths:
           items:
             enum:
             - pending_payment
+            - confirmed
             - paid
             - shipped
             - delivered
@@ -1403,6 +1588,7 @@ paths:
             type: string
             description: |-
               * `pending_payment` - Waiting for payment
+              * `confirmed` - Confirmed
               * `paid` - Paid
               * `shipped` - Shipped
               * `delivered` - Delivered
@@ -1656,6 +1842,28 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/pincode/{pincode}/:
+    get:
+      operationId: pincode_detail_get
+      description: 'City and state of a PIN code. Only a help for typing: checkout
+        works without it.'
+      parameters:
+      - in: path
+        name: pincode
+        schema:
+          type: string
+        required: true
+      tags:
+      - Cart
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+          description: ''
   /api/products/:
     get:
       operationId: product_list_get
@@ -1788,6 +1996,20 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/OrderStatusEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        cod_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
         total:
           type: string
           format: decimal
@@ -1795,6 +2017,7 @@ components:
         expires_at:
           type: string
           format: date-time
+          nullable: true
         ship_name:
           type: string
           maxLength: 120
@@ -1813,6 +2036,18 @@ components:
         ship_pincode:
           type: string
           maxLength: 6
+        shipping_name:
+          type: string
+          maxLength: 60
+        shipping_estimate:
+          type: string
+          maxLength: 60
+        courier:
+          type: string
+          maxLength: 60
+        tracking_number:
+          type: string
+          maxLength: 60
         cancel_reason:
           type: string
           maxLength: 200
@@ -1851,7 +2086,6 @@ components:
       required:
       - created_at
       - customer
-      - expires_at
       - id
       - items
       - number
@@ -1862,6 +2096,7 @@ components:
       - ship_phone
       - ship_pincode
       - ship_state
+      - subtotal
       - total
     AdminOrderPage:
       type: object
@@ -2143,6 +2378,8 @@ components:
           pattern: ^[-a-zA-Z0-9_]+$
         is_active:
           type: boolean
+        cod_allowed:
+          type: boolean
         product_count:
           type: integer
           readOnly: true
@@ -2177,6 +2414,8 @@ components:
           minLength: 1
           maxLength: 80
         is_active:
+          type: boolean
+        cod_allowed:
           type: boolean
       required:
       - name
@@ -2234,6 +2473,23 @@ components:
       - razorpay_order_id
       - seconds_left
       - simulator
+    CheckoutOptions:
+      type: object
+      properties:
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShippingChoice'
+        cod:
+          $ref: '#/components/schemas/CodChoice'
+      required:
+      - cod
+      - shipping
+      - subtotal
     CheckoutRequest:
       type: object
       properties:
@@ -2241,6 +2497,14 @@ components:
           type: string
           format: decimal
           pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: The total the customer saw, with delivery and fees
+        shipping_method:
+          type: integer
+          description: An id from /api/checkout/options/
+        payment_method:
+          allOf:
+          - $ref: '#/components/schemas/PaymentMethodEnum'
+          default: online
         ship_name:
           type: string
           minLength: 1
@@ -2272,6 +2536,42 @@ components:
       - ship_phone
       - ship_pincode
       - ship_state
+      - shipping_method
+    CodChoice:
+      type: object
+      properties:
+        available:
+          type: boolean
+        problem:
+          type: string
+          nullable: true
+          description: Why it is not available
+        fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+      required:
+      - available
+      - fee
+      - problem
+    CodSettings:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        min_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        max_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
     Customer:
       type: object
       properties:
@@ -2544,6 +2844,20 @@ components:
           type: string
         status:
           $ref: '#/components/schemas/OrderStatusEnum'
+        payment_method:
+          $ref: '#/components/schemas/PaymentMethodEnum'
+        subtotal:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        shipping_charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        cod_fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
         total:
           type: string
           format: decimal
@@ -2551,6 +2865,7 @@ components:
         expires_at:
           type: string
           format: date-time
+          nullable: true
         ship_name:
           type: string
           maxLength: 120
@@ -2569,6 +2884,18 @@ components:
         ship_pincode:
           type: string
           maxLength: 6
+        shipping_name:
+          type: string
+          maxLength: 60
+        shipping_estimate:
+          type: string
+          maxLength: 60
+        courier:
+          type: string
+          maxLength: 60
+        tracking_number:
+          type: string
+          maxLength: 60
         cancel_reason:
           type: string
           maxLength: 200
@@ -2602,7 +2929,6 @@ components:
           nullable: true
       required:
       - created_at
-      - expires_at
       - id
       - items
       - number
@@ -2613,6 +2939,7 @@ components:
       - ship_phone
       - ship_pincode
       - ship_state
+      - subtotal
       - total
     OrderCustomer:
       type: object
@@ -2717,6 +3044,7 @@ components:
     OrderStatusEnum:
       enum:
       - pending_payment
+      - confirmed
       - paid
       - shipped
       - delivered
@@ -2726,6 +3054,7 @@ components:
       type: string
       description: |-
         * `pending_payment` - Waiting for payment
+        * `confirmed` - Confirmed
         * `paid` - Paid
         * `shipped` - Shipped
         * `delivered` - Delivered
@@ -2765,6 +3094,26 @@ components:
           maxLength: 80
         is_active:
           type: boolean
+        cod_allowed:
+          type: boolean
+    PatchedCodSettingsRequest:
+      type: object
+      properties:
+        is_enabled:
+          type: boolean
+        min_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        max_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        fee:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
     PatchedCustomerUpdateRequest:
       type: object
       properties:
@@ -2813,6 +3162,29 @@ components:
         mobile:
           type: string
           minLength: 1
+    PatchedShippingMethodRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        estimate:
+          type: string
+          minLength: 1
+          description: Shown to the customer, such as "3 to 6 days"
+          maxLength: 60
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        free_above:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        is_active:
+          type: boolean
     Payment:
       type: object
       properties:
@@ -2871,6 +3243,14 @@ components:
       - id
       - order
       - order_number
+    PaymentMethodEnum:
+      enum:
+      - online
+      - cod
+      type: string
+      description: |-
+        * `online` - Online
+        * `cod` - Cash on delivery
     PaymentPage:
       type: object
       properties:
@@ -2905,6 +3285,16 @@ components:
         * `failed` - Failed
         * `refund_pending` - Refund Pending
         * `refunded` - Refunded
+    Place:
+      type: object
+      properties:
+        city:
+          type: string
+        state:
+          type: string
+      required:
+      - city
+      - state
     Product:
       type: object
       description: What a shopper sees.
@@ -3130,6 +3520,95 @@ components:
       description: |-
         * `admin` - Admin
         * `customer` - Customer
+    ShipRequest:
+      type: object
+      description: 'Both are optional: a small shop may deliver by itself.'
+      properties:
+        courier:
+          type: string
+          maxLength: 60
+        tracking_number:
+          type: string
+          maxLength: 60
+    ShippingChoice:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        estimate:
+          type: string
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          description: For this cart
+        free_above:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+      required:
+      - charge
+      - estimate
+      - free_above
+      - id
+      - name
+    ShippingMethod:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        estimate:
+          type: string
+          description: Shown to the customer, such as "3 to 6 days"
+          maxLength: 60
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        free_above:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - estimate
+      - id
+      - name
+    ShippingMethodRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        estimate:
+          type: string
+          minLength: 1
+          description: Shown to the customer, such as "3 to 6 days"
+          maxLength: 60
+        charge:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        free_above:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        is_active:
+          type: boolean
+      required:
+      - estimate
+      - name
     SimulatorRequest:
       type: object
       properties:

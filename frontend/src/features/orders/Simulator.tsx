@@ -27,13 +27,13 @@ export function Simulator({ data, onClose, onPaid, onOther }: Props) {
         the bank should answer for <strong className="text-ink">{money(data.amount / 100)}</strong>.
       </p>
       <div className="mt-5 grid gap-2.5">
-        <Button busy={choose.isPending} onClick={() => choose.mutate('success')}>
+        <Button busy={choose.isPending && choose.variables === 'success'} disabled={choose.isPending} onClick={() => choose.mutate('success')}>
           Payment succeeds
         </Button>
-        <Button look="danger" disabled={choose.isPending} onClick={() => choose.mutate('failed')}>
+        <Button look="danger" busy={choose.isPending && choose.variables === 'failed'} disabled={choose.isPending} onClick={() => choose.mutate('failed')}>
           Payment fails
         </Button>
-        <Button look="plain" disabled={choose.isPending} onClick={() => choose.mutate('delayed')}>
+        <Button look="plain" busy={choose.isPending && choose.variables === 'delayed'} disabled={choose.isPending} onClick={() => choose.mutate('delayed')}>
           Stays pending, succeeds after 20 seconds
         </Button>
       </div>

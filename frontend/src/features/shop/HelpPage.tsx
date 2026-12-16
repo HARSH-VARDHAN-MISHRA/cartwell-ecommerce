@@ -2,13 +2,14 @@ import { Link } from 'react-router'
 import { textLink } from '../auth/AuthFrame'
 
 const sections = [
-  ['delivery', 'Delivery', ['Delivery is free on every order, anywhere in India.', 'You can follow an order on its own page: paid, shipped and delivered each show their time.']],
+  ['delivery', 'Delivery', ['We deliver anywhere in India. Checkout shows every delivery option with its time and price before you order, and larger orders can be free.', 'You can follow an order on its own page. When it is sent, you get an email with the tracking number.', 'City and state are filled in from the PIN code with data from India Post and © OpenStreetMap contributors.']],
   [
     'payments',
     'Payments',
     [
       'Pay by UPI, card, net banking or wallet. Razorpay handles the payment, and we never see your card number.',
-      'We keep your items for 15 minutes while you pay. After that they go back on the shelf, and you can still pay if there is stock.',
+      'You can also pay in cash when the parcel arrives, for a small fee. This depends on the products and the amount: checkout tells you when it is not possible, and why.',
+      'With an online payment, we keep your items for 15 minutes while you pay. After that they go back on the shelf, and you can still pay if there is stock.',
       'If your bank is slow to answer, the order page waits and updates by itself. You never need to pay twice.',
     ],
   ],

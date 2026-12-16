@@ -5,7 +5,7 @@ import { Link, NavLink } from 'react-router'
 import { Badge, Button, ButtonLink, Dialog, Picture } from '../../components/ui'
 import { get, messageOf, patch, post } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
-import { moment, money, words } from '../../lib/format'
+import { moment, money, payWay, words } from '../../lib/format'
 import type { AdminOrder, AdminProduct, Alert, AuditLog, Category, Customer, EmailLog, Payment, WebhookEvent } from '../../lib/types'
 import { toast } from '../../stores/toast'
 import { options, type FilterDef } from '../../components/filters/filters'
@@ -19,7 +19,8 @@ const dates: FilterDef = { kind: 'date', keys: ['created_from', 'created_to'], l
 
 // The filters stand outside the pages, so that they are the same objects at every render.
 const orderFilters = [
-  tick('status', 'Status', ['pending_payment', 'Waiting for payment'], ...choices('paid', 'shipped', 'delivered', 'payment_failed', 'expired', 'cancelled')),
+  tick('status', 'Status', ['pending_payment', 'Waiting for payment'], ...choices('confirmed', 'paid', 'shipped', 'delivered', 'payment_failed', 'expired', 'cancelled')),
+  pick('payment_method', 'Payment', ['online', 'Online'], ['cod', 'Cash on delivery']),
   dates,
   { ...pick('customer', 'Customer'), hidden: true },
 ]
@@ -119,6 +120,7 @@ export function OrdersAdminPage() {
         { name: 'Customer', cell: ({ customer }) => <Two top={customer.full_name} bottom={customer.email} /> },
         { name: 'Items', right: true, cell: ({ items }) => items.reduce((sum, { quantity }) => sum + quantity, 0) },
         { name: 'Total', right: true, cell: ({ total }) => money(total) },
+        { name: 'Payment', cell: ({ payment_method }) => (payment_method === 'cod' ? 'Cash on delivery' : 'Online') },
         { name: 'Status', cell: ({ status }) => <Badge status={status} /> },
       ]}
     />
@@ -153,8 +155,8 @@ export function PaymentsPage() {
         { name: 'Order', cell: (payment) => <Two top={<Link className={link} to={`/admin/orders/${payment.order}`}>{payment.order_number}</Link>} bottom={payment.customer_email} /> },
         { name: 'Amount', right: true, cell: ({ amount }) => money(amount) },
         { name: 'Status', cell: ({ status }) => <Badge status={status} /> },
-        { name: 'Method', cell: ({ method }) => (method === 'upi' ? 'UPI' : words(method)) },
-        { name: 'Razorpay payment', cell: ({ razorpay_payment_id, error_description }) => <Two top={razorpay_payment_id ?? 'None yet'} bottom={error_description} /> },
+        { name: 'Method', cell: ({ method }) => payWay(method) },
+        { name: 'Razorpay payment', cell: ({ razorpay_payment_id, error_description }) => <Two top={razorpay_payment_id ?? 'None'} bottom={error_description} /> },
         { name: 'Started', cell: ({ created_at }) => <span className="whitespace-nowrap">{moment(created_at)}</span> },
       ]}
     />
@@ -203,7 +205,7 @@ export function CustomersPage() {
           name: 'Action',
           cell: (customer) =>
             customer.email_verified_at && (
-              <Button size="sm" look={customer.is_active ? 'danger' : 'plain'} className="whitespace-nowrap" disabled={change.isPending} onClick={() => change.mutate(customer)}>
+              <Button size="sm" look={customer.is_active ? 'danger' : 'plain'} className="whitespace-nowrap" busy={change.isPending && change.variables.id === customer.id} disabled={change.isPending} onClick={() => change.mutate(customer)}>
                 {customer.is_active ? 'Switch off' : 'Switch on'}
               </Button>
             ),
@@ -273,7 +275,7 @@ export function EmailsPage() {
           { name: 'Tries', right: true, cell: ({ attempts }) => attempts },
           { name: 'Last error', cell: ({ last_error }) => <span className="line-clamp-2 max-w-xs break-words text-[0.88rem]">{last_error}</span> },
           { name: 'Created', cell: ({ created_at }) => <span className="whitespace-nowrap">{moment(created_at)}</span> },
-          { name: 'Action', cell: (email) => email.status === 'failed' && !email.kind.endsWith('_otp') && <Button size="sm" look="plain" disabled={retry.isPending} onClick={() => retry.mutate(email)}>Send again</Button> },
+          { name: 'Action', cell: (email) => email.status === 'failed' && !email.kind.endsWith('_otp') && <Button size="sm" look="plain" busy={retry.isPending && retry.variables.id === email.id} disabled={retry.isPending} onClick={() => retry.mutate(email)}>Send again</Button> },
         ]}
       />
       {open && (
@@ -307,7 +309,7 @@ export function AlertsPage() {
         { name: 'Raised', cell: ({ created_at }) => <span className="whitespace-nowrap">{moment(created_at)}</span> },
         { name: 'Status', cell: ({ resolved_at }) => <Badge status={resolved_at ? 'resolved' : 'open'} /> },
         { name: 'Resolved by', cell: ({ resolved_at, resolved_by }) => resolved_at && (resolved_by ?? 'By itself') },
-        { name: 'Action', cell: (alert) => !alert.resolved_at && <Button size="sm" look="plain" disabled={resolve.isPending} onClick={() => resolve.mutate(alert)}>Resolve</Button> },
+        { name: 'Action', cell: (alert) => !alert.resolved_at && <Button size="sm" look="plain" busy={resolve.isPending && resolve.variables.id === alert.id} disabled={resolve.isPending} onClick={() => resolve.mutate(alert)}>Resolve</Button> },
       ]}
     />
   )

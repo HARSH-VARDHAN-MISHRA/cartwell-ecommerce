@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 
 from apps.catalog.models import Product
 from apps.core.models import TimeStamped
@@ -28,6 +28,7 @@ class CartItem(TimeStamped):
 class Order(TimeStamped):
     class Status(models.TextChoices):
         PENDING_PAYMENT = "pending_payment", "Waiting for payment"
+        CONFIRMED = "confirmed", "Confirmed"  # cash on delivery: accepted, and paid at the door
         PAID = "paid", "Paid"
         SHIPPED = "shipped", "Shipped"
         DELIVERED = "delivered", "Delivered"
@@ -35,15 +36,27 @@ class Order(TimeStamped):
         EXPIRED = "expired", "Expired"
         CANCELLED = "cancelled", "Cancelled"
 
+    class PaymentMethod(models.TextChoices):
+        ONLINE = "online", "Online"
+        COD = "cod", "Cash on delivery"
+
     customer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="orders")
     status = models.CharField(
         max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT, db_index=True
     )
+    payment_method = models.CharField(
+        max_length=10, choices=PaymentMethod.choices, default=PaymentMethod.ONLINE
+    )
+    # total = subtotal + shipping_charge + cod_fee. The database checks it.
+    subtotal = models.DecimalField(max_digits=12, decimal_places=2)
+    shipping_charge = models.DecimalField(max_digits=8, decimal_places=2, default=0)
+    cod_fee = models.DecimalField(max_digits=8, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
     idempotency_key = models.UUIDField()
     # "Is this order holding stock right now?" It makes "give the stock back once" simple.
     stock_held = models.BooleanField(default=False)
-    expires_at = models.DateTimeField(db_index=True)
+    # When an unpaid online order gives its stock back. Empty for cash on delivery.
+    expires_at = models.DateTimeField(db_index=True, null=True, blank=True)
 
     ship_name = models.CharField(max_length=120)
     ship_phone = models.CharField(max_length=10)
@@ -51,6 +64,11 @@ class Order(TimeStamped):
     ship_city = models.CharField(max_length=80)
     ship_state = models.CharField(max_length=80)
     ship_pincode = models.CharField(max_length=6)
+    # Copied from the shipping method, so later changes to it do not change old orders.
+    shipping_name = models.CharField(max_length=60, blank=True)
+    shipping_estimate = models.CharField(max_length=60, blank=True)
+    courier = models.CharField(max_length=60, blank=True)
+    tracking_number = models.CharField(max_length=60, blank=True)
 
     paid_at = models.DateTimeField(null=True, blank=True)
     shipped_at = models.DateTimeField(null=True, blank=True)
@@ -65,11 +83,19 @@ class Order(TimeStamped):
         ordering = ["-id"]
         constraints = [
             models.UniqueConstraint(fields=["customer", "idempotency_key"], name="order_once_per_key"),
+            models.CheckConstraint(
+                condition=Q(total=F("subtotal") + F("shipping_charge") + F("cod_fee")),
+                name="order_total_adds_up",
+            ),
         ]
 
     @property
     def number(self):
         return f"CW-{self.id:05d}"
+
+    @property
+    def is_cod(self):
+        return self.payment_method == self.PaymentMethod.COD
 
 
 class OrderItem(models.Model):

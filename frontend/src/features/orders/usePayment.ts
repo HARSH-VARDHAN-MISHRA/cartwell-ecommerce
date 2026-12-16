@@ -88,7 +88,7 @@ export function usePayment(orderId: number) {
         currency: data.currency,
         name: 'Cartwell',
         prefill: { name: user?.full_name, email: user?.email, contact: user?.mobile },
-        theme: { color: '#2536c7' },
+        theme: { color: '#0b6150' },
         timeout: data.seconds_left,
         // One Razorpay order is one try. "Pay again" starts a new one, with the stock checked again.
         retry: { enabled: false },

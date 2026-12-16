@@ -118,7 +118,7 @@ function Footer() {
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-10 px-4 pb-10 pt-12 sm:px-6 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
         <div className="col-span-2 md:col-span-1">
           <Logo light />
-          <p className="mt-4 max-w-xs leading-relaxed text-white/70">Well-made things for the kitchen, the desk and the road. Delivered free across India.</p>
+          <p className="mt-4 max-w-xs leading-relaxed text-white/70">Well-made things for the kitchen, the desk and the road. Delivered across India.</p>
         </div>
         {columns.map(({ title, links }) => (
           <nav key={title} aria-label={title}>

@@ -6,7 +6,7 @@ export type Session = { access: string; user: User }
 
 export type Page<T> = { count: number; page: number; total_pages: number; results: T[] }
 
-export type Category = { id: number; name: string; slug: string; is_active: boolean; product_count: number }
+export type Category = { id: number; name: string; slug: string; is_active: boolean; cod_allowed: boolean; product_count: number }
 export type ProductImage = { id: number; url: string; position: number }
 export type Product = {
   id: number
@@ -30,6 +30,7 @@ export type Cart = { items: CartItem[]; total: string; count: number }
 
 export type OrderStatus =
   | 'pending_payment'
+  | 'confirmed'
   | 'paid'
   | 'shipped'
   | 'delivered'
@@ -65,12 +66,22 @@ export type OrderPayment = {
   razorpay_payment_id: string | null
   created_at: string
 }
+export type PaymentMethod = 'online' | 'cod'
 export type Order = Address & {
   id: number
   number: string
   status: OrderStatus
+  payment_method: PaymentMethod
+  subtotal: string
+  shipping_charge: string
+  cod_fee: string
   total: string
-  expires_at: string
+  /** Empty for cash on delivery, which has no time limit. */
+  expires_at: string | null
+  shipping_name: string
+  shipping_estimate: string
+  courier: string
+  tracking_number: string
   cancel_reason: string
   items: OrderItem[]
   payments: OrderPayment[]
@@ -83,6 +94,14 @@ export type Order = Address & {
 export type AdminOrder = Order & {
   customer: { id: number; full_name: string; email: string }
   stock_held: boolean
+}
+
+export type ShippingMethod = { id: number; name: string; estimate: string; charge: string; free_above: string | null; is_active: boolean }
+export type CodSettings = { is_enabled: boolean; min_amount: string; max_amount: string | null; fee: string }
+export type CheckoutOptions = {
+  subtotal: string
+  shipping: Omit<ShippingMethod, 'is_active'>[]
+  cod: { available: boolean; problem: string | null; fee: string }
 }
 
 export type CheckoutData = {

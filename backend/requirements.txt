@@ -8,6 +8,7 @@ redis==6.4.0
 celery==5.7.0
 packaging==26.4  # Celery needs it to talk to Redis, but does not install it
 razorpay==2.0.1
+requests==2.34.2
 Pillow==13.0.0
 gunicorn==27.0.1
 python-dotenv==1.2.4

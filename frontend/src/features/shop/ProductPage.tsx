@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { Button, ButtonLink, Empty, Failed, Loading, Picture, Stepper } from '../../components/ui'
+import { Button, ButtonLink, Empty, Failed, Picture, Stepper } from '../../components/ui'
+import { ProductSkeleton } from '../../components/skeletons'
 import { get, statusOf } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
 import { money } from '../../lib/format'
@@ -20,7 +21,7 @@ export function ProductPage() {
     queryFn: ({ signal }) => get<Product>(urls.product(id), { signal }),
   })
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <ProductSkeleton />
   if (statusOf(error) === 404)
     return (
       <Empty title="This product is not sold any more">

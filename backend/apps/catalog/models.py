@@ -13,6 +13,7 @@ class Category(TimeStamped):
     name = models.CharField(max_length=80, unique=True)
     slug = models.SlugField(max_length=90, unique=True)
     is_active = models.BooleanField(default=True)
+    cod_allowed = models.BooleanField(default=True)  # may its products be paid in cash?
 
     class Meta:
         ordering = ["name"]

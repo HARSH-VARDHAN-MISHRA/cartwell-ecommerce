@@ -47,7 +47,11 @@ class QuantitySerializer(serializers.Serializer):
 
 
 class CheckoutSerializer(serializers.ModelSerializer):
-    expected_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    expected_total = serializers.DecimalField(
+        max_digits=12, decimal_places=2, help_text="The total the customer saw, with delivery and fees"
+    )
+    shipping_method = serializers.IntegerField(help_text="An id from /api/checkout/options/")
+    payment_method = serializers.ChoiceField(Order.PaymentMethod.choices, default=Order.PaymentMethod.ONLINE)
     ship_phone = MobileField()
     ship_address = serializers.CharField(min_length=5, max_length=300)
     ship_pincode = serializers.RegexField(
@@ -58,6 +62,8 @@ class CheckoutSerializer(serializers.ModelSerializer):
         model = Order
         fields = [
             "expected_total",
+            "shipping_method",
+            "payment_method",
             "ship_name",
             "ship_phone",
             "ship_address",
@@ -65,6 +71,14 @@ class CheckoutSerializer(serializers.ModelSerializer):
             "ship_state",
             "ship_pincode",
         ]
+
+
+class ShipSerializer(serializers.ModelSerializer):
+    """Both are optional: a small shop may deliver by itself."""
+
+    class Meta:
+        model = Order
+        fields = ["courier", "tracking_number"]
 
 
 class CancelSerializer(serializers.Serializer):
@@ -109,6 +123,10 @@ class OrderSerializer(serializers.ModelSerializer):
             "id",
             "number",
             "status",
+            "payment_method",
+            "subtotal",
+            "shipping_charge",
+            "cod_fee",
             "total",
             "expires_at",
             "ship_name",
@@ -117,6 +135,10 @@ class OrderSerializer(serializers.ModelSerializer):
             "ship_city",
             "ship_state",
             "ship_pincode",
+            "shipping_name",
+            "shipping_estimate",
+            "courier",
+            "tracking_number",
             "cancel_reason",
             "items",
             "payments",
@@ -144,6 +166,7 @@ class AdminOrderSerializer(OrderSerializer):
 
 class OrderQuery(DatedListQuery):
     status = serializers.ListField(child=serializers.ChoiceField(Order.Status.choices), required=False)
+    payment_method = serializers.ChoiceField(Order.PaymentMethod.choices, required=False)
 
 
 class AdminOrderQuery(OrderQuery):

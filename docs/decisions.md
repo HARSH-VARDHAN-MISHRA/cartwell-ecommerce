@@ -43,6 +43,24 @@ repeated delivery is one row with a counter. The signature is checked on the raw
 
 **The amount is checked again.** A valid signature proves who sent the message, not that the amount is right.
 
+## Delivery and cash on delivery
+
+**Cash orders skip the time limit.** The 15 minutes exist because an online order may never be paid. A cash order is a
+firm promise, so it is confirmed at once and keeps its stock until it is delivered or cancelled.
+
+**Cash counts as income only at the door.** Marking a cash order as delivered makes its payment row. Until then the
+dashboard does not count it. If the customer refuses the parcel, the admin takes it back and the stock returns.
+
+**The shop owner sets the rules, the server checks them.** Cash can be limited by amount and by category, and can have a
+fee. Checkout asks the server whether cash is possible and shows its reason. The same function runs again when the order
+is placed, so changing the request in the browser does not help.
+
+**The order copies the delivery name, time and price.** Changing a price later must not change old orders. A database
+rule checks that products + delivery + fee is the total.
+
+**PIN codes go through our server.** It asks India Post's data first and OpenStreetMap second, and remembers the answer
+for 30 days. If both are down, the customer types the city. A free service must never be able to stop a sale.
+
 ## Emails
 
 **The email row is saved in the same transaction as the order.** Sending directly could announce an order that was then
@@ -83,6 +101,6 @@ Filters live in the page address, so they survive a reload and can be shared.
 4. **Better search.** PostgreSQL full text or trigram indexes when there are thousands of products. The search now scans.
 5. **Monitoring.** Error reports, the length of the queues, and an alarm if beat stops.
 6. **Browser tests** with Playwright for the most important flows. The API is covered, the screens are checked by hand.
-7. **More shop features:** coupons, GST invoices, saved addresses, delivery tracking, product variants such as size.
+7. **More shop features:** coupons, GST invoices, saved addresses, live courier tracking, product variants such as size.
 8. **Finer roles** for staff, such as someone who may change stock but not refund.
 9. **A content security policy** for the site, tested together with the Razorpay window.

@@ -1,14 +1,18 @@
-import { Trash2 } from 'lucide-react'
+import { LoaderCircle, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
-import { ButtonLink, Empty, Failed, Loading, Picture, Stepper } from '../../components/ui'
+import { TwoColumnSkeleton } from '../../components/skeletons'
+import { ButtonLink, Empty, Failed, Picture, Stepper } from '../../components/ui'
 import { money } from '../../lib/format'
-import { useCart, useSetQuantity } from './useCart'
+import { PriceLines } from '../orders/OrderParts'
+import { useCart, useCheckoutOptions, useSetQuantity } from './useCart'
 
 export function CartPage() {
   const { data: cart, error, isLoading, refetch } = useCart()
   const setQuantity = useSetQuantity()
+  const options = useCheckoutOptions(!!cart?.items.length)
+  const saving = setQuantity.isPending ? setQuantity.variables : null
 
-  if (isLoading) return <Loading />
+  if (isLoading) return <TwoColumnSkeleton />
   if (!cart) return <Failed error={error} retry={refetch} />
   if (!cart.items.length)
     return (
@@ -20,6 +24,9 @@ export function CartPage() {
       </Empty>
     )
 
+  // The cheapest way to send it. How much is missing until it is free?
+  const delivery = options.data?.shipping[0]
+  const missing = delivery?.free_above && Number(delivery.charge) > 0 ? Number(delivery.free_above) - Number(cart.total) : 0
   const blocked = cart.items.some((item) => item.problem)
   return (
     <>
@@ -48,6 +55,7 @@ export function CartPage() {
                     value={quantity}
                     max={product.stock}
                     disabled={setQuantity.isPending}
+                    busy={saving?.id === product.id && saving.quantity > 0}
                     onChange={(value) => setQuantity.mutate({ id: product.id, quantity: value })}
                   />
                   <button
@@ -56,7 +64,7 @@ export function CartPage() {
                     onClick={() => setQuantity.mutate({ id: product.id, quantity: 0 })}
                     className="grid size-11 place-items-center rounded-lg text-muted hover:bg-blush hover:text-red"
                   >
-                    <Trash2 size={19} />
+                    {saving?.id === product.id && saving.quantity === 0 ? <LoaderCircle size={19} className="animate-spin" /> : <Trash2 size={19} />}
                   </button>
                 </div>
               </div>
@@ -64,16 +72,14 @@ export function CartPage() {
           ))}
         </ul>
         <div className="rounded-2xl bg-wash p-6 lg:sticky lg:top-28">
-          <dl className="space-y-2">
-            <div className="flex justify-between text-muted">
-              <dt>Delivery</dt>
-              <dd>Free</dd>
-            </div>
-            <div className="flex items-baseline justify-between text-[1.35rem] font-semibold">
-              <dt>Total</dt>
-              <dd className="numbers">{money(cart.total)}</dd>
-            </div>
-          </dl>
+          <div className={`transition-opacity ${options.isFetching ? 'opacity-50' : ''}`}>
+            <PriceLines subtotal={cart.total} shipping={delivery?.charge ?? 0} total={Number(cart.total) + Number(delivery?.charge ?? 0)} />
+          </div>
+          {missing > 0 && (
+            <p className="mt-4 rounded-xl bg-mint px-4 py-3 text-[0.93rem] leading-snug text-leaf">
+              Add <strong className="numbers">{money(missing)}</strong> more for free delivery.
+            </p>
+          )}
           {blocked ? (
             <p className="mt-5 rounded-xl bg-blush p-4 font-medium leading-snug text-red">
               Change or remove the marked products to continue.

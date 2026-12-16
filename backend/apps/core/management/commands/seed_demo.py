@@ -13,6 +13,8 @@ from django.utils import timezone
 from apps.accounts.models import User
 from apps.catalog.models import Category, Product, ProductImage
 from apps.catalog.stock import change_stock
+from apps.delivery.models import CodSettings, ShippingMethod
+from apps.delivery.rules import shipping_charge
 from apps.orders.models import Order, OrderItem
 from apps.payments.models import Payment
 
@@ -57,11 +59,19 @@ PEOPLE = [
 
 
 class Command(BaseCommand):
-    help = "Fill an empty database with a demo shop: products, people and two weeks of orders."
+    help = (
+        "Fill an empty database with a demo shop: products, people and two weeks of orders. "
+        "With DEMO_DATA=false it only makes the administrator, and the shop starts empty."
+    )
 
     def handle(self, *args, **options):
         if not settings.DEBUG:
             raise CommandError("Demo data is only for DEBUG mode: its passwords are public.")
+        if os.getenv("DEMO_DATA", "true").strip().lower() in ("0", "false", "no", "off"):
+            if not User.objects.filter(role=User.Role.ADMIN).exists():
+                self.make_user("Shop Admin", settings.ADMIN_ALERT_EMAIL, "8000000001", User.Role.ADMIN)
+                self.stdout.write(self.style.SUCCESS("An empty shop is ready, with one administrator."))
+            return
         if Product.objects.exists():
             self.stdout.write("There are products already, so nothing was changed.")
             return
@@ -85,7 +95,7 @@ class Command(BaseCommand):
             change_stock(first, "First stock", actor=admin)
             for number, (days, status, lines) in enumerate(orders):
                 index = number % len(people)
-                self.make_order(people[index], PEOPLE[index], days, status, lines)
+                self.make_order(number, people[index], PEOPLE[index], days, status, lines)
         self.stdout.write(self.style.SUCCESS("The demo shop is ready."))
         self.stdout.write(f"Admin: {admin.email}   Customer: asha@example.com")
         self.stdout.write("Password for both: DEMO_PASSWORD in .env")
@@ -123,21 +133,37 @@ class Command(BaseCommand):
                 plan.append((days, "delivered" if days > 5 else "shipped" if days > 2 else "paid", lines))
         return plan
 
-    def make_order(self, user, person, days, status, lines):
+    def make_order(self, number, user, person, days, status, lines):
         name, city, state, pincode = person
         when = timezone.now() - timedelta(days=days, minutes=self.random.randint(0, 600))
         products = Product.objects.in_bulk([pk for pk, _ in lines])
-        total = sum(products[pk].price * quantity for pk, quantity in lines)
+        subtotal = sum(products[pk].price * quantity for pk, quantity in lines)
+        shipping = ShippingMethod.objects.order_by("id").first()
+        charge = shipping_charge(shipping, subtotal)
+        # Every third order is paid in cash, so its money only arrives with the parcel.
+        is_cod = number % 3 == 2
+        if is_cod and status == "paid":
+            status = "confirmed"
+        delivered = when + timedelta(days=4) if status == "delivered" else None
+        paid = delivered if is_cod else when
+        fee = CodSettings.load().fee if is_cod else 0
+        total = subtotal + charge + fee
         order = Order.objects.create(
             customer=user,
             status=status,
+            payment_method=Order.PaymentMethod.COD if is_cod else Order.PaymentMethod.ONLINE,
+            subtotal=subtotal,
+            shipping_charge=charge,
+            cod_fee=fee,
             total=total,
+            shipping_name=shipping.name,
+            shipping_estimate=shipping.estimate,
             idempotency_key=uuid.uuid4(),
             stock_held=True,
-            expires_at=when + timedelta(minutes=15),
-            paid_at=when,
-            shipped_at=when + timedelta(days=1) if status != "paid" else None,
-            delivered_at=when + timedelta(days=4) if status == "delivered" else None,
+            expires_at=None if is_cod else when + timedelta(minutes=15),
+            paid_at=paid,
+            shipped_at=when + timedelta(days=1) if status in ("shipped", "delivered") else None,
+            delivered_at=delivered,
             ship_name=name,
             ship_phone=user.mobile,
             ship_address="Demo address, Main Road",
@@ -156,16 +182,19 @@ class Command(BaseCommand):
                 price=product.price,
                 quantity=quantity,
             )
+        # created_at is set automatically, so move it back afterwards.
+        Order.objects.filter(id=order.id).update(created_at=when)
+        method = "cod" if is_cod else self.random.choice(["upi", "upi", "card", "netbanking"])
+        if not paid:
+            return
         payment = Payment.objects.create(
             order=order,
             amount=total,
             status=Payment.Status.CAPTURED,
-            method=self.random.choice(["upi", "upi", "card", "netbanking"]),
-            razorpay_order_id=f"order_demo_{order.id}",
-            razorpay_payment_id=f"pay_demo_{order.id}",
-            verified_at=when,
+            method=method,
+            razorpay_order_id=None if is_cod else f"order_demo_{order.id}",
+            razorpay_payment_id=None if is_cod else f"pay_demo_{order.id}",
+            verified_at=paid,
             raw={"note": "Made by seed_demo"},
         )
-        # created_at is set automatically, so move it back afterwards.
-        Order.objects.filter(id=order.id).update(created_at=when)
-        Payment.objects.filter(id=payment.id).update(created_at=when)
+        Payment.objects.filter(id=payment.id).update(created_at=paid)

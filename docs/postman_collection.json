@@ -443,6 +443,70 @@
           ]
         },
         {
+          "name": "Delivery choices and cash on delivery for this cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/checkout/options/",
+            "description": "The order must send back the method and the total it showed.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const o = pm.response.json();",
+                  "const m = o.shipping[0];",
+                  "pm.collectionVariables.set('shipping_method', m.id);",
+                  "pm.collectionVariables.set('total', (Number(o.subtotal) + Number(m.charge)).toFixed(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "City and state of a PIN code",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/pincode/400076/",
+            "description": "Asks India Post, then OpenStreetMap. 503 when neither answers: the customer then types the city.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200 or 503', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Place the order",
           "request": {
             "method": "POST",
@@ -466,7 +530,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
+              "raw": "{\"shipping_method\": {{shipping_method}}, \"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -511,7 +575,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
+              "raw": "{\"shipping_method\": {{shipping_method}}, \"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1048,7 +1112,203 @@
       ]
     },
     {
-      "name": "6. Sign in as the administrator",
+      "name": "6. Cash on delivery",
+      "item": [
+        {
+          "name": "Put 1 in the cart",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{site}}/api/cart/items/{{product_id}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quantity\": 1}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('idempotency_key', require('uuid').v4());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The fee, and whether cash is possible",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/checkout/options/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const o = pm.response.json();",
+                  "const m = o.shipping[0];",
+                  "pm.collectionVariables.set('shipping_method', m.id);",
+                  "pm.collectionVariables.set('total', (Number(o.subtotal) + Number(m.charge) + Number(o.cod.fee)).toFixed(2));",
+                  "pm.test(\"cash is possible\", () => pm.expect(pm.response.json().cod.available).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place a cash order: confirmed at once",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "url": "{{site}}/api/orders/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"shipping_method\": {{shipping_method}}, \"payment_method\": \"cod\", \"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('cod_order_id', pm.response.json().id);",
+                  "pm.test(\"the order is confirmed\", () => pm.expect(pm.response.json().status).to.eql('confirmed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "There is nothing to pay online",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{cod_order_id}}/pay/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel it",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{cod_order_id}}/cancel/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Changed my mind\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is cancelled\", () => pm.expect(pm.response.json().status).to.eql('cancelled'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Sign in as the administrator",
       "item": [
         {
           "name": "Step 1: email and password",
@@ -1188,7 +1448,7 @@
       ]
     },
     {
-      "name": "7. Admin",
+      "name": "8. Admin",
       "item": [
         {
           "name": "Dashboard",
@@ -1555,6 +1815,15 @@
                   "type": "string"
                 }
               ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"courier\": \"Delhivery\", \"tracking_number\": \"DL123456789IN\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
             }
           },
           "event": [
@@ -1702,6 +1971,75 @@
           ]
         },
         {
+          "name": "Delivery options",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/shipping-methods/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rules for cash on delivery",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{site}}/api/admin/cod-settings/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"is_enabled\": true, \"min_amount\": \"0\", \"max_amount\": \"5000\", \"fee\": \"40\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Customers",
           "request": {
             "method": "GET",
@@ -1794,7 +2132,7 @@
       ]
     },
     {
-      "name": "8. Register and reset a password",
+      "name": "9. Register and reset a password",
       "item": [
         {
           "name": "Register",
@@ -1975,7 +2313,7 @@
       ]
     },
     {
-      "name": "9. Sign out",
+      "name": "10. Sign out",
       "item": [
         {
           "name": "Sign out",
@@ -2056,6 +2394,14 @@
     {
       "key": "webhook_secret",
       "value": "local-webhook-secret"
+    },
+    {
+      "key": "shipping_method",
+      "value": ""
+    },
+    {
+      "key": "cod_order_id",
+      "value": ""
     },
     {
       "key": "customer_token",

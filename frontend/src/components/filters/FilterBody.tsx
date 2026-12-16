@@ -40,7 +40,7 @@ export function FilterBody({ def, values, onChange }: Props) {
               {label}
             </label>
           ))}
-          {!shown.length && <p className="px-2 py-3 text-muted">Nothing matches.</p>}
+          {!shown.length && <p className="px-2 py-3 text-muted">{def.loading ? 'Loading' : find ? 'Nothing matches.' : 'None yet.'}</p>}
         </div>
       </div>
     )

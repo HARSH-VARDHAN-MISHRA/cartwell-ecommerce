@@ -115,7 +115,11 @@ def main():
     before = stock()
     status, data = call("PUT", f"{api}/cart/items/{product['id']}/", {"quantity": 2}, token)
     check("the product goes into the cart", status == 200, data)
-    order_form = {**ADDRESS, "expected_total": data["total"]}
+    status, options = call("GET", f"{api}/checkout/options/", token=token)
+    check("checkout offers a way to deliver", status == 200 and options["shipping"], options)
+    method = options["shipping"][0]
+    total = f"{float(options['subtotal']) + float(method['charge']):.2f}"
+    order_form = {**ADDRESS, "shipping_method": method["id"], "expected_total": total}
     key, answers = str(uuid.uuid4()), []
 
     def place():
@@ -157,6 +161,19 @@ def main():
     check("the stock is back", stock() == before, stock())
     refunded = wait_for(lambda: any(p["status"] == "refunded" for p in read_order()["payments"]))
     check("a background worker refunds the payment", refunded)
+
+    # 5. Cash on delivery: no payment window, confirmed at once.
+    call("PUT", f"{api}/cart/items/{product['id']}/", {"quantity": 1}, token)
+    options = call("GET", f"{api}/checkout/options/", token=token)[1]
+    method, cod = options["shipping"][0], options["cod"]
+    if cod["available"]:
+        total = float(options["subtotal"]) + float(method["charge"]) + float(cod["fee"])
+        cash = {"shipping_method": method["id"], "payment_method": "cod", "expected_total": f"{total:.2f}"}
+        key = str(uuid.uuid4())
+        status, data = call("POST", f"{api}/orders/", {**ADDRESS, **cash}, token, Idempotency_Key=key)
+        check("a cash order is confirmed at once", status == 201 and data["status"] == "confirmed", data)
+        status, data = call("POST", f"{api}/orders/{data['id']}/cancel/", {}, token)
+        check("it can be cancelled, and the stock is back", status == 200 and stock() == before, data)
     print("\nEverything works.")
 
 

@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react'
+import { LoaderCircle, Plus } from 'lucide-react'
 import { Link } from 'react-router'
 import { Picture } from '../../components/ui'
 import { money } from '../../lib/format'
@@ -8,7 +8,7 @@ import { useAddToCart } from './useCart'
 const tag = 'absolute left-2.5 top-2.5 rounded-md px-2.5 py-1.5 text-[0.8rem] font-semibold leading-none'
 
 export function ProductCard({ product }: { product: Product }) {
-  const { add, busy } = useAddToCart()
+  const { add, adding, busy } = useAddToCart()
   const { id, name, price, stock, images, category } = product
   return (
     <li className="group relative">
@@ -36,10 +36,11 @@ export function ProductCard({ product }: { product: Product }) {
           <button
             onClick={() => add(product)}
             disabled={busy}
+            aria-busy={adding}
             aria-label={`Add ${name} to the cart`}
             className="relative z-10 grid size-10 shrink-0 place-items-center rounded-lg border border-line bg-white text-brand transition-colors hover:border-brand hover:bg-brand hover:text-white disabled:opacity-60"
           >
-            <Plus size={20} strokeWidth={2.25} />
+            {adding ? <LoaderCircle size={19} className="animate-spin" /> : <Plus size={20} strokeWidth={2.25} />}
           </button>
         )}
       </div>

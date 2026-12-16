@@ -13,6 +13,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import User, UserSession
 from apps.catalog.models import Category, Product
+from apps.delivery.models import ShippingMethod
 from apps.orders.models import Cart, CartItem
 
 # transaction=True everywhere: on_commit() then really runs, and threads really see each other's rows.
@@ -31,6 +32,7 @@ ADDRESS = {
 @pytest.fixture(autouse=True)
 def clean(transactional_db):
     cache.clear()
+    ShippingMethod.objects.all().delete()  # the first test still sees the ones a migration makes
     mail.outbox = []
 
 
@@ -70,10 +72,14 @@ def fill_cart(user, *lines):
         CartItem.objects.create(cart=cart, product=product, quantity=quantity)
 
 
+def free_shipping():
+    return ShippingMethod.objects.get_or_create(name="Free", defaults={"estimate": "3 days"})[0]
+
+
 def checkout(client, total, key=None, **extra):
     return client.post(
         "/api/orders/",
-        {**ADDRESS, "expected_total": total, **extra},
+        {**ADDRESS, "expected_total": total, "shipping_method": free_shipping().id, **extra},
         format="json",
         headers={"Idempotency-Key": str(key or uuid.uuid4())},
     )

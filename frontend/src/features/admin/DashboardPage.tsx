@@ -1,7 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Badge, Failed, Loading } from '../../components/ui'
+import { DashboardSkeleton } from '../../components/skeletons'
+import { Badge, Failed } from '../../components/ui'
 import { get } from '../../lib/api'
 import { urls } from '../../lib/endpoints'
 import { count, moment, money } from '../../lib/format'
@@ -122,7 +123,7 @@ export function DashboardPage() {
     queryFn: ({ signal }) => get<Dashboard>(urls.admin.dashboard, { signal }),
     refetchInterval: 30_000,
   })
-  if (isLoading) return <Loading />
+  if (isLoading) return <DashboardSkeleton />
   if (!data) return <Failed error={error} retry={refetch} />
 
   const numbers = [
