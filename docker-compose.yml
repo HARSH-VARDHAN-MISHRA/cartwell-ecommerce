@@ -1,0 +1,106 @@
+# docker compose up --build      then open http://localhost:8080
+# .env is optional: without it, the safe demo values in .env.example are used.
+
+x-env: &env
+  - .env.example
+  - path: .env
+    required: false
+
+x-backend: &backend
+  build: ./backend
+  image: thela-backend
+  init: true
+  restart: unless-stopped
+  env_file: *env
+  environment: &backend-environment
+    POSTGRES_HOST: postgres
+    REDIS_URL: redis://redis:6379
+    TRUST_PROXY: "true"
+  volumes:
+    - media:/app/media
+  depends_on: &after-migrate
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: *env
+    ports:
+      - "127.0.0.1:5433:5432" # for the tests and database tools on this computer
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      retries: 20
+
+  # Catches every email. Nothing leaves this computer.
+  mailpit:
+    image: axllent/mailpit
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  # Runs once at every start: creates the tables, and the demo shop if there are no products yet.
+  migrate:
+    <<: *backend
+    restart: "no"
+    command: sh -c 'python manage.py migrate --noinput && if [ "$$DEBUG" = "true" ]; then python manage.py seed_demo; fi'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 5s
+      retries: 20
+
+  # Payments have their own worker, so a pile of emails can never hold up a payment.
+  worker-payments:
+    <<: *backend
+    command: celery -A config worker --queues payments --concurrency 2 --loglevel INFO
+
+  worker-default:
+    <<: *backend
+    command: celery -A config worker --queues default --concurrency 2 --loglevel INFO
+
+  # The clock. Keep exactly one, or every timed job runs twice.
+  beat:
+    <<: *backend
+    command: celery -A config beat --schedule /tmp/celerybeat-schedule --loglevel INFO
+
+  frontend:
+    build: ./frontend
+    image: thela-frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    volumes:
+      - media:/media:ro
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres:
+  redis:
+  media:
