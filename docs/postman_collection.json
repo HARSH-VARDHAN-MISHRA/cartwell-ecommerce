@@ -2,7 +2,7 @@
   "info": {
     "name": "Thela API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Run the folders from top to bottom, or the whole collection with the Runner. Each request saves what the next one needs.\n\nWithout Docker, set `site` to http://localhost:5173 and `mail` to http://localhost:1080/email.\n\nThe demo accounts can ask for five codes an hour."
+    "description": "Run the folders from top to bottom, or the whole collection with the Runner. Each request saves what the next one needs.\n\nWithout Docker, set `site` to http://localhost:5173 and `mail` to http://localhost:1080/email.\n\nEach account can ask for one code a minute and five an hour, so wait a minute before running it again."
   },
   "item": [
     {
