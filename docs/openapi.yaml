@@ -1,0 +1,3277 @@
+openapi: 3.0.3
+info:
+  title: Thela API
+  version: 1.0.0
+  description: |-
+    E-commerce and inventory management.
+
+    **To try private endpoints:** call `/api/auth/login/`, read the code from the mail catcher, call `/api/auth/login/verify/`, then paste `access` into **Authorize**.
+
+    Every error looks like `{"message": "...", "errors": {"field": ["..."]}}`.
+paths:
+  /api/admin/alerts/:
+    get:
+      operationId: admin_alert_list_get
+      parameters:
+      - in: query
+        name: kind
+        schema:
+          enum:
+          - low_stock
+          - email_failed
+          - payment_mismatch
+          - late_payment
+          - refund_failed
+          - webhook_failed
+          type: string
+          minLength: 1
+        description: |-
+          * `low_stock` - Low stock
+          * `email_failed` - Email failed
+          * `payment_mismatch` - Payment mismatch
+          * `late_payment` - Late or double payment
+          * `refund_failed` - Refund failed
+          * `webhook_failed` - Webhook failed
+      - in: query
+        name: open
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      tags:
+      - 'Admin: alerts'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AlertPage'
+          description: ''
+  /api/admin/alerts/{alert_id}/resolve/:
+    post:
+      operationId: admin_alert_resolve_post
+      parameters:
+      - in: path
+        name: alert_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: alerts'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Alert'
+          description: ''
+  /api/admin/audit-logs/:
+    get:
+      operationId: admin_audit_log_list_get
+      parameters:
+      - in: query
+        name: action
+        schema:
+          enum:
+          - created
+          - updated
+          - deleted
+          - stock
+          type: string
+          minLength: 1
+        description: |-
+          * `created` - Created
+          * `updated` - Updated
+          * `deleted` - Deleted
+          * `stock` - Stock
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: product
+        schema:
+          type: integer
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      tags:
+      - 'Admin: audit log'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditLogPage'
+          description: ''
+  /api/admin/categories/:
+    get:
+      operationId: admin_category_list_get
+      tags:
+      - 'Admin: categories'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+    post:
+      operationId: admin_category_list_post
+      tags:
+      - 'Admin: categories'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+  /api/admin/categories/{category_id}/:
+    patch:
+      operationId: admin_category_detail_patch
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: categories'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    delete:
+      operationId: admin_category_detail_delete
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: categories'
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/customers/:
+    get:
+      operationId: admin_customer_list_get
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: verified
+        schema:
+          type: boolean
+      tags:
+      - 'Admin: customers'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerPage'
+          description: ''
+  /api/admin/customers/{customer_id}/:
+    get:
+      operationId: admin_customer_detail_get
+      description: PATCH switches a customer on or off. Switching off signs them out
+        everywhere.
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: customers'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+    patch:
+      operationId: admin_customer_detail_patch
+      description: PATCH switches a customer on or off. Switching off signs them out
+        everywhere.
+      parameters:
+      - in: path
+        name: customer_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: customers'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerUpdateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerUpdateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCustomerUpdateRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+          description: ''
+  /api/admin/dashboard/:
+    get:
+      operationId: admin_dashboard_get
+      tags:
+      - 'Admin: dashboard'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Dashboard'
+          description: ''
+  /api/admin/emails/:
+    get:
+      operationId: admin_email_list_get
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: kind
+        schema:
+          type: string
+          minLength: 1
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          enum:
+          - queued
+          - sending
+          - sent
+          - failed
+          - dropped
+          type: string
+          minLength: 1
+        description: |-
+          * `queued` - Queued
+          * `sending` - Sending
+          * `sent` - Sent
+          * `failed` - Failed
+          * `dropped` - Dropped
+      tags:
+      - 'Admin: emails'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLogPage'
+          description: ''
+  /api/admin/emails/{email_id}/retry/:
+    post:
+      operationId: admin_email_retry_post
+      parameters:
+      - in: path
+        name: email_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: emails'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EmailLog'
+          description: ''
+  /api/admin/orders/:
+    get:
+      operationId: admin_order_list_get
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: customer
+        schema:
+          type: integer
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          enum:
+          - pending_payment
+          - paid
+          - shipped
+          - delivered
+          - payment_failed
+          - expired
+          - cancelled
+          type: string
+          minLength: 1
+        description: |-
+          * `pending_payment` - Waiting for payment
+          * `paid` - Paid
+          * `shipped` - Shipped
+          * `delivered` - Delivered
+          * `payment_failed` - Payment failed
+          * `expired` - Expired
+          * `cancelled` - Cancelled
+      tags:
+      - 'Admin: orders'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrderPage'
+          description: ''
+  /api/admin/orders/{order_id}/:
+    get:
+      operationId: admin_order_detail_get
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: orders'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/admin/orders/{order_id}/cancel/:
+    post:
+      operationId: admin_order_cancel_post
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: orders'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/admin/orders/{order_id}/deliver/:
+    post:
+      operationId: admin_order_deliver_post
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: orders'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/admin/orders/{order_id}/ship/:
+    post:
+      operationId: admin_order_ship_post
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: orders'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminOrder'
+          description: ''
+  /api/admin/payments/:
+    get:
+      operationId: admin_payment_list_get
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          enum:
+          - created
+          - pending
+          - captured
+          - failed
+          - refund_pending
+          - refunded
+          type: string
+          minLength: 1
+        description: |-
+          * `created` - Created
+          * `pending` - Pending
+          * `captured` - Captured
+          * `failed` - Failed
+          * `refund_pending` - Refund Pending
+          * `refunded` - Refunded
+      tags:
+      - 'Admin: payments'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentPage'
+          description: ''
+  /api/admin/products/:
+    get:
+      operationId: admin_product_list_get
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: has_image
+        schema:
+          type: boolean
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+      - in: query
+        name: low_stock
+        schema:
+          type: boolean
+      - in: query
+        name: out_of_stock
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: price_max
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: price_min
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: sku
+        schema:
+          type: array
+          items:
+            type: string
+            minLength: 1
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - name
+          - price
+          - stock
+          - created_at
+          - -name
+          - -price
+          - -stock
+          - -created_at
+          type: string
+          minLength: 1
+        description: |-
+          * `name` - name
+          * `price` - price
+          * `stock` - stock
+          * `created_at` - created_at
+          * `-name` - -name
+          * `-price` - -price
+          * `-stock` - -stock
+          * `-created_at` - -created_at
+      - in: query
+        name: stock_max
+        schema:
+          type: integer
+      - in: query
+        name: stock_min
+        schema:
+          type: integer
+      tags:
+      - 'Admin: products'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProductPage'
+          description: ''
+    post:
+      operationId: admin_product_list_post
+      tags:
+      - 'Admin: products'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProductWriteRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+          description: ''
+  /api/admin/products/{product_id}/:
+    get:
+      operationId: admin_product_detail_get
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: products'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+          description: ''
+    patch:
+      operationId: admin_product_detail_patch
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: products'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProductWriteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProductWriteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProductWriteRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+          description: ''
+    delete:
+      operationId: admin_product_detail_delete
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: products'
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/products/{product_id}/images/:
+    post:
+      operationId: admin_product_images_post
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: products'
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ImageUploadRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+          description: ''
+  /api/admin/products/{product_id}/images/{image_id}/:
+    delete:
+      operationId: admin_product_image_detail_delete
+      parameters:
+      - in: path
+        name: image_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: products'
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/admin/products/{product_id}/stock/:
+    post:
+      operationId: admin_product_stock_post
+      description: Send the difference, not a new total. Two administrators then never
+        overwrite each other.
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 'Admin: products'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StockChangeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/StockChangeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/StockChangeRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminProduct'
+          description: ''
+  /api/admin/webhook-events/:
+    get:
+      operationId: admin_webhook_event_list_get
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          enum:
+          - received
+          - processed
+          - failed
+          type: string
+          minLength: 1
+        description: |-
+          * `received` - Received
+          * `processed` - Processed
+          * `failed` - Failed
+      tags:
+      - 'Admin: payments'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WebhookEventPage'
+          description: ''
+  /api/auth/login/:
+    post:
+      operationId: login_post
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+          description: ''
+  /api/auth/login/verify/:
+    post:
+      operationId: login_verify_post
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+  /api/auth/logout/:
+    post:
+      operationId: logout_post
+      description: 'Ends this session at once: its access token stops working too.'
+      tags:
+      - Account
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+  /api/auth/me/:
+    get:
+      operationId: me_get
+      tags:
+      - Profile
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+    patch:
+      operationId: me_patch
+      tags:
+      - Profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedProfileRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/auth/me/password/:
+    post:
+      operationId: me_password_post
+      tags:
+      - Profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+  /api/auth/otp/resend/:
+    post:
+      operationId: otp_resend_post
+      description: For registration and login. To resend a reset code, call `password/forgot/`
+        again.
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResendRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResendRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResendRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+          description: ''
+  /api/auth/password/forgot/:
+    post:
+      operationId: password_forgot_post
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForgotRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ForgotRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ForgotRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+          description: ''
+  /api/auth/password/reset/:
+    post:
+      operationId: password_reset_post
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResetRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Message'
+          description: ''
+  /api/auth/refresh/:
+    post:
+      operationId: refresh_post
+      description: Uses the HttpOnly `refresh_token` cookie.
+      tags:
+      - Account
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+  /api/auth/register/:
+    post:
+      operationId: register_post
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Challenge'
+          description: ''
+  /api/auth/register/verify/:
+    post:
+      operationId: register_verify_post
+      tags:
+      - Account
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OtpRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Access'
+          description: ''
+  /api/cart/:
+    get:
+      operationId: cart_detail_get
+      tags:
+      - Cart
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+  /api/cart/items/{product_id}/:
+    put:
+      operationId: cart_item_put
+      description: PUT sets the quantity (it does not add to it), so sending it twice
+        is safe.
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cart
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuantityRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuantityRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuantityRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+          description: ''
+    delete:
+      operationId: cart_item_delete
+      description: PUT sets the quantity (it does not add to it), so sending it twice
+        is safe.
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Cart
+      security:
+      - accessToken: []
+      responses:
+        '204':
+          description: No response body
+  /api/categories/:
+    get:
+      operationId: category_list_get
+      tags:
+      - Shop
+      security:
+      - accessToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+  /api/orders/:
+    get:
+      operationId: order_list_get
+      parameters:
+      - in: query
+        name: created_from
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: created_to
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: status
+        schema:
+          enum:
+          - pending_payment
+          - paid
+          - shipped
+          - delivered
+          - payment_failed
+          - expired
+          - cancelled
+          type: string
+          minLength: 1
+        description: |-
+          * `pending_payment` - Waiting for payment
+          * `paid` - Paid
+          * `shipped` - Shipped
+          * `delivered` - Delivered
+          * `payment_failed` - Payment failed
+          * `expired` - Expired
+          * `cancelled` - Cancelled
+      tags:
+      - Orders
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderPage'
+          description: ''
+    post:
+      operationId: order_list_post
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: Make one when the checkout page opens. Repeating a request with
+          the same key returns the same order (200) instead of creating a second one.
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/orders/{order_id}/:
+    get:
+      operationId: order_detail_get
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Orders
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/orders/{order_id}/cancel/:
+    post:
+      operationId: order_cancel_post
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Orders
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CancelRequest'
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/orders/{order_id}/pay/:
+    post:
+      operationId: order_pay_post
+      description: Start a payment, or try again after one failed or the order expired.
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Payments
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutData'
+          description: ''
+  /api/orders/{order_id}/refresh-payment/:
+    post:
+      operationId: order_refresh_payment_post
+      description: 'For a late or lost webhook: ask Razorpay now.'
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Payments
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/orders/{order_id}/verify/:
+    post:
+      operationId: order_verify_post
+      description: The browser says it is paid. Check the signature, then ask Razorpay
+        itself.
+      parameters:
+      - in: path
+        name: order_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/VerifyRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+          description: ''
+  /api/payments/simulator/:
+    post:
+      operationId: simulator_post
+      description: Stands in for the Razorpay window when there are no keys. A 404
+        everywhere else.
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulatorRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SimulatorRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SimulatorRequest'
+        required: true
+      security:
+      - accessToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatorResult'
+          description: ''
+  /api/payments/webhook/:
+    post:
+      operationId: webhook_post
+      description: Called by Razorpay. Saves the event, answers at once, and does
+        the work in the background.
+      parameters:
+      - in: header
+        name: X-Razorpay-Event-Id
+        schema:
+          type: string
+      - in: header
+        name: X-Razorpay-Signature
+        schema:
+          type: string
+        required: true
+      tags:
+      - Payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/products/:
+    get:
+      operationId: product_list_get
+      parameters:
+      - in: query
+        name: category
+        schema:
+          type: array
+          items:
+            type: integer
+      - in: query
+        name: in_stock
+        schema:
+          type: boolean
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: price_max
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: price_min
+        schema:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+      - in: query
+        name: search
+        schema:
+          type: string
+          maxLength: 100
+      - in: query
+        name: sort
+        schema:
+          enum:
+          - name
+          - price
+          - stock
+          - created_at
+          - -name
+          - -price
+          - -stock
+          - -created_at
+          type: string
+          minLength: 1
+        description: |-
+          * `name` - name
+          * `price` - price
+          * `stock` - stock
+          * `created_at` - created_at
+          * `-name` - -name
+          * `-price` - -price
+          * `-stock` - -stock
+          * `-created_at` - -created_at
+      tags:
+      - Shop
+      security:
+      - accessToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductPage'
+          description: ''
+  /api/products/{product_id}/:
+    get:
+      operationId: product_detail_get
+      parameters:
+      - in: path
+        name: product_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Shop
+      security:
+      - accessToken: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+          description: ''
+components:
+  schemas:
+    Access:
+      type: object
+      properties:
+        access:
+          type: string
+        user:
+          $ref: '#/components/schemas/User'
+      required:
+      - access
+      - user
+    ActionEnum:
+      enum:
+      - created
+      - updated
+      - deleted
+      - stock
+      type: string
+      description: |-
+        * `created` - Created
+        * `updated` - Updated
+        * `deleted` - Deleted
+        * `stock` - Stock
+    AdminOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        expires_at:
+          type: string
+          format: date-time
+        ship_name:
+          type: string
+          maxLength: 120
+        ship_phone:
+          type: string
+          maxLength: 10
+        ship_address:
+          type: string
+          maxLength: 300
+        ship_city:
+          type: string
+          maxLength: 80
+        ship_state:
+          type: string
+          maxLength: 80
+        ship_pincode:
+          type: string
+          maxLength: 6
+        cancel_reason:
+          type: string
+          maxLength: 200
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPayment'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        shipped_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+        customer:
+          $ref: '#/components/schemas/OrderCustomer'
+        stock_held:
+          type: boolean
+      required:
+      - created_at
+      - customer
+      - expires_at
+      - id
+      - items
+      - number
+      - payments
+      - ship_address
+      - ship_city
+      - ship_name
+      - ship_phone
+      - ship_pincode
+      - ship_state
+      - total
+    AdminOrderPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminOrder'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    AdminProduct:
+      type: object
+      description: What a shopper sees.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        sku:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductImage'
+        low_stock_at:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - category
+      - created_at
+      - id
+      - images
+      - name
+      - price
+      - sku
+      - updated_at
+    AdminProductPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminProduct'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    Alert:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          $ref: '#/components/schemas/AlertKindEnum'
+        message:
+          type: string
+          maxLength: 500
+        product:
+          type: integer
+          nullable: true
+        order:
+          type: integer
+          nullable: true
+        resolved_at:
+          type: string
+          format: date-time
+          nullable: true
+        resolved_by:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - kind
+      - message
+    AlertKindEnum:
+      enum:
+      - low_stock
+      - email_failed
+      - payment_mismatch
+      - late_payment
+      - refund_failed
+      - webhook_failed
+      type: string
+      description: |-
+        * `low_stock` - Low stock
+        * `email_failed` - Email failed
+        * `payment_mismatch` - Payment mismatch
+        * `late_payment` - Late or double payment
+        * `refund_failed` - Refund failed
+        * `webhook_failed` - Webhook failed
+    AlertPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Alert'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    AuditLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          type: integer
+        sku:
+          type: string
+          maxLength: 40
+        product_name:
+          type: string
+          maxLength: 160
+        action:
+          $ref: '#/components/schemas/ActionEnum'
+        changes: {}
+        stock_before:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        stock_after:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        reason:
+          type: string
+          maxLength: 200
+        order:
+          type: integer
+          nullable: true
+        actor_email:
+          type: string
+          maxLength: 254
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - action
+      - actor_email
+      - created_at
+      - id
+      - product
+      - product_name
+      - sku
+      - stock_after
+      - stock_before
+    AuditLogPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    CancelRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 200
+    Cart:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        count:
+          type: integer
+      required:
+      - count
+      - items
+      - total
+    CartItem:
+      type: object
+      properties:
+        product:
+          $ref: '#/components/schemas/Product'
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        line_total:
+          type: string
+          readOnly: true
+        problem:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Why this item cannot be bought now, or null.
+      required:
+      - line_total
+      - problem
+      - product
+      - quantity
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        slug:
+          type: string
+          readOnly: true
+          pattern: ^[-a-zA-Z0-9_]+$
+        is_active:
+          type: boolean
+        product_count:
+          type: integer
+          readOnly: true
+          default: 0
+      required:
+      - id
+      - name
+      - product_count
+      - slug
+    CategoryRef:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        slug:
+          type: string
+          maxLength: 90
+          pattern: ^[-a-zA-Z0-9_]+$
+      required:
+      - id
+      - name
+      - slug
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        is_active:
+          type: boolean
+      required:
+      - name
+    Challenge:
+      type: object
+      properties:
+        challenge:
+          type: string
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        message:
+          type: string
+      required:
+      - challenge
+      - message
+      - purpose
+    ChangePasswordRequest:
+      type: object
+      properties:
+        current_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+        new_password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - current_password
+      - new_password
+    CheckoutData:
+      type: object
+      description: Everything the browser needs to open Razorpay Checkout.
+      properties:
+        key_id:
+          type: string
+        razorpay_order_id:
+          type: string
+        amount:
+          type: integer
+          description: In paise
+        currency:
+          type: string
+        seconds_left:
+          type: integer
+        simulator:
+          type: boolean
+          description: True when there are no Razorpay keys
+      required:
+      - amount
+      - currency
+      - key_id
+      - razorpay_order_id
+      - seconds_left
+      - simulator
+    CheckoutRequest:
+      type: object
+      properties:
+        expected_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        ship_name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        ship_phone:
+          type: string
+          minLength: 1
+        ship_address:
+          type: string
+          minLength: 5
+          maxLength: 300
+        ship_city:
+          type: string
+          minLength: 1
+          maxLength: 80
+        ship_state:
+          type: string
+          minLength: 1
+          maxLength: 80
+        ship_pincode:
+          type: string
+          minLength: 1
+          pattern: ^[1-9][0-9]{5}$
+      required:
+      - expected_total
+      - ship_address
+      - ship_city
+      - ship_name
+      - ship_phone
+      - ship_pincode
+      - ship_state
+    Customer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        mobile:
+          type: string
+          maxLength: 10
+        is_active:
+          type: boolean
+        email_verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        order_count:
+          type: integer
+          default: 0
+        total_spent:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          default: '0.00'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - email
+      - full_name
+      - id
+      - mobile
+    CustomerPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    Dashboard:
+      type: object
+      properties:
+        total_customers:
+          type: integer
+        total_products:
+          type: integer
+        available_stock:
+          type: integer
+          description: Units of products that are not deleted
+        open_alerts:
+          type: integer
+        revenue:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: Verified payments only. Refunds are not counted.
+        revenue_by_day:
+          type: array
+          items:
+            $ref: '#/components/schemas/RevenueDay'
+        orders_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        payments_by_status:
+          type: object
+          additionalProperties:
+            type: integer
+        recent_customers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Customer'
+        recent_orders:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecentOrder'
+        low_stock:
+          type: array
+          items:
+            $ref: '#/components/schemas/LowStock'
+        recent_stock_logs:
+          type: array
+          items:
+            $ref: '#/components/schemas/AuditLog'
+        recent_emails:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailLog'
+      required:
+      - available_stock
+      - low_stock
+      - open_alerts
+      - orders_by_status
+      - payments_by_status
+      - recent_customers
+      - recent_emails
+      - recent_orders
+      - recent_stock_logs
+      - revenue
+      - revenue_by_day
+      - total_customers
+      - total_products
+    EmailLog:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        kind:
+          type: string
+          maxLength: 40
+        to:
+          type: string
+          format: email
+          maxLength: 254
+        subject:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/EmailStatusEnum'
+        attempts:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        last_error:
+          type: string
+          maxLength: 500
+        order:
+          type: integer
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - body
+      - created_at
+      - id
+      - kind
+      - subject
+      - to
+    EmailLogPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EmailLog'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    EmailStatusEnum:
+      enum:
+      - queued
+      - sending
+      - sent
+      - failed
+      - dropped
+      type: string
+      description: |-
+        * `queued` - Queued
+        * `sending` - Sending
+        * `sent` - Sent
+        * `failed` - Failed
+        * `dropped` - Dropped
+    ForgotRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    ImageUploadRequest:
+      type: object
+      properties:
+        image:
+          type: string
+          format: binary
+      required:
+      - image
+    LoginRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - password
+    LowStock:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        sku:
+          type: string
+          maxLength: 40
+        stock:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        low_stock_at:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - name
+      - sku
+    Message:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+      - message
+    Order:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        expires_at:
+          type: string
+          format: date-time
+        ship_name:
+          type: string
+          maxLength: 120
+        ship_phone:
+          type: string
+          maxLength: 10
+        ship_address:
+          type: string
+          maxLength: 300
+        ship_city:
+          type: string
+          maxLength: 80
+        ship_state:
+          type: string
+          maxLength: 80
+        ship_pincode:
+          type: string
+          maxLength: 6
+        cancel_reason:
+          type: string
+          maxLength: 200
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderPayment'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+        shipped_at:
+          type: string
+          format: date-time
+          nullable: true
+        delivered_at:
+          type: string
+          format: date-time
+          nullable: true
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - created_at
+      - expires_at
+      - id
+      - items
+      - number
+      - payments
+      - ship_address
+      - ship_city
+      - ship_name
+      - ship_phone
+      - ship_pincode
+      - ship_state
+      - total
+    OrderCustomer:
+      type: object
+      properties:
+        id:
+          type: integer
+        full_name:
+          type: string
+        email:
+          type: string
+      required:
+      - email
+      - full_name
+      - id
+    OrderItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        product:
+          type: integer
+        name:
+          type: string
+          maxLength: 160
+        sku:
+          type: string
+          maxLength: 40
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        quantity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        line_total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        image:
+          type: string
+          nullable: true
+          readOnly: true
+      required:
+      - id
+      - image
+      - line_total
+      - name
+      - price
+      - product
+      - quantity
+      - sku
+    OrderPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Order'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    OrderPayment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        method:
+          type: string
+          maxLength: 30
+        error_description:
+          type: string
+          maxLength: 300
+        razorpay_payment_id:
+          type: string
+          nullable: true
+          maxLength: 40
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - id
+    OrderStatusEnum:
+      enum:
+      - pending_payment
+      - paid
+      - shipped
+      - delivered
+      - payment_failed
+      - expired
+      - cancelled
+      type: string
+      description: |-
+        * `pending_payment` - Waiting for payment
+        * `paid` - Paid
+        * `shipped` - Shipped
+        * `delivered` - Delivered
+        * `payment_failed` - Payment failed
+        * `expired` - Expired
+        * `cancelled` - Cancelled
+    OtpRequest:
+      type: object
+      properties:
+        challenge:
+          type: string
+          minLength: 1
+          maxLength: 64
+        code:
+          type: string
+          minLength: 1
+          pattern: ^[0-9]{6}$
+      required:
+      - challenge
+      - code
+    OutcomeEnum:
+      enum:
+      - success
+      - failed
+      - delayed
+      type: string
+      description: |-
+        * `success` - success
+        * `failed` - failed
+        * `delayed` - delayed
+    PatchedCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        is_active:
+          type: boolean
+    PatchedCustomerUpdateRequest:
+      type: object
+      properties:
+        is_active:
+          type: boolean
+    PatchedProductWriteRequest:
+      type: object
+      description: '`stock` is only for a new product. Later it changes through the
+        stock endpoint.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 40
+        description:
+          type: string
+        category:
+          type: integer
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        low_stock_at:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+    PatchedProfileRequest:
+      type: object
+      description: 'Role and email are left out on purpose: nobody can change them
+        here.'
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        mobile:
+          type: string
+          minLength: 1
+    Payment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        order:
+          type: integer
+        order_number:
+          type: string
+        customer_email:
+          type: string
+        amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        currency:
+          type: string
+          maxLength: 3
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PaymentStatusEnum'
+          default: created
+        method:
+          type: string
+          maxLength: 30
+        razorpay_order_id:
+          type: string
+          nullable: true
+          maxLength: 40
+        razorpay_payment_id:
+          type: string
+          nullable: true
+          maxLength: 40
+        error_code:
+          type: string
+          maxLength: 80
+        error_description:
+          type: string
+          maxLength: 300
+        refund_id:
+          type: string
+          maxLength: 40
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - amount
+      - created_at
+      - customer_email
+      - id
+      - order
+      - order_number
+    PaymentPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Payment'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    PaymentStatusEnum:
+      enum:
+      - created
+      - pending
+      - captured
+      - failed
+      - refund_pending
+      - refunded
+      type: string
+      description: |-
+        * `created` - Created
+        * `pending` - Pending
+        * `captured` - Captured
+        * `failed` - Failed
+        * `refund_pending` - Refund Pending
+        * `refunded` - Refunded
+    Product:
+      type: object
+      description: What a shopper sees.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 160
+        sku:
+          type: string
+          maxLength: 40
+        description:
+          type: string
+        category:
+          $ref: '#/components/schemas/CategoryRef'
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        images:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProductImage'
+      required:
+      - category
+      - id
+      - images
+      - name
+      - price
+      - sku
+    ProductImage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        url:
+          type: string
+          readOnly: true
+        position:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - url
+    ProductPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    ProductWriteRequest:
+      type: object
+      description: '`stock` is only for a new product. Later it changes through the
+        stock endpoint.'
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 160
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 40
+        description:
+          type: string
+        category:
+          type: integer
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+        stock:
+          type: integer
+          maximum: 1000000
+          minimum: 0
+        low_stock_at:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        is_active:
+          type: boolean
+      required:
+      - category
+      - name
+      - price
+      - sku
+    PurposeEnum:
+      enum:
+      - register
+      - login
+      - reset
+      type: string
+      description: |-
+        * `register` - Register
+        * `login` - Login
+        * `reset` - Reset
+    QuantityRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          maximum: 1000
+          minimum: 1
+      required:
+      - quantity
+    RecentOrder:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        number:
+          type: string
+        status:
+          $ref: '#/components/schemas/OrderStatusEnum'
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+        customer:
+          $ref: '#/components/schemas/OrderCustomer'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - customer
+      - id
+      - number
+      - total
+    RegisterRequest:
+      type: object
+      properties:
+        full_name:
+          type: string
+          minLength: 2
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          minLength: 1
+        mobile:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - email
+      - full_name
+      - mobile
+      - password
+    ResendRequest:
+      type: object
+      properties:
+        challenge:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+      - challenge
+    ResetRequest:
+      type: object
+      properties:
+        challenge:
+          type: string
+          minLength: 1
+          maxLength: 64
+        code:
+          type: string
+          minLength: 1
+          pattern: ^[0-9]{6}$
+        password:
+          type: string
+          writeOnly: true
+          minLength: 1
+          maxLength: 128
+      required:
+      - challenge
+      - code
+      - password
+    RevenueDay:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        total:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+      required:
+      - date
+      - total
+    RoleEnum:
+      enum:
+      - admin
+      - customer
+      type: string
+      description: |-
+        * `admin` - Admin
+        * `customer` - Customer
+    SimulatorRequest:
+      type: object
+      properties:
+        razorpay_order_id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        outcome:
+          $ref: '#/components/schemas/OutcomeEnum'
+      required:
+      - outcome
+      - razorpay_order_id
+    SimulatorResult:
+      type: object
+      properties:
+        outcome:
+          type: string
+        razorpay_order_id:
+          type: string
+        razorpay_payment_id:
+          type: string
+        razorpay_signature:
+          type: string
+      required:
+      - outcome
+      - razorpay_order_id
+      - razorpay_payment_id
+      - razorpay_signature
+    StockChangeRequest:
+      type: object
+      properties:
+        change:
+          type: integer
+          maximum: 1000000
+          minimum: -1000000
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+      - change
+      - reason
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        full_name:
+          type: string
+          maxLength: 120
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        mobile:
+          type: string
+          maxLength: 10
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - email
+      - full_name
+      - id
+      - mobile
+    VerifyRequest:
+      type: object
+      properties:
+        razorpay_order_id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        razorpay_payment_id:
+          type: string
+          minLength: 1
+          maxLength: 40
+        razorpay_signature:
+          type: string
+          minLength: 1
+          pattern: ^[0-9a-f]{64}$
+      required:
+      - razorpay_order_id
+      - razorpay_payment_id
+      - razorpay_signature
+    WebhookEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event_id:
+          type: string
+          maxLength: 100
+        event_type:
+          type: string
+          maxLength: 60
+        status:
+          $ref: '#/components/schemas/WebhookStatusEnum'
+        error:
+          type: string
+          maxLength: 500
+        deliveries:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - event_id
+      - event_type
+      - id
+      - updated_at
+    WebhookEventPage:
+      type: object
+      properties:
+        count:
+          type: integer
+        page:
+          type: integer
+        total_pages:
+          type: integer
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/WebhookEvent'
+      required:
+      - count
+      - page
+      - results
+      - total_pages
+    WebhookStatusEnum:
+      enum:
+      - received
+      - processed
+      - failed
+      type: string
+      description: |-
+        * `received` - Received
+        * `processed` - Processed
+        * `failed` - Failed
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

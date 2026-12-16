@@ -1,0 +1,2129 @@
+{
+  "info": {
+    "name": "Thela API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the folders from top to bottom, or the whole collection with the Runner. Each request saves what the next one needs.\n\nWithout Docker, set `site` to http://localhost:5173 and `mail` to http://localhost:1080/email.\n\nThe demo accounts can ask for five codes an hour."
+  },
+  "item": [
+    {
+      "name": "1. Sign in as a customer",
+      "item": [
+        {
+          "name": "Step 1: email and password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/login/",
+            "description": "Returns a challenge and sends a 6 digit code. No token yet.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"asha@example.com\", \"password\": \"{{password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('challenge', pm.response.json().challenge);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the code from the mail catcher",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mail}}",
+            "description": "Development only. With a real mail server you would type the code from your inbox.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const body = pm.response.json();",
+                  "const mail = Array.isArray(body) ? body.at(-1) : body; // MailDev sends a list, Mailpit one message",
+                  "const code = (mail.Text || mail.text).match(/\\b\\d{6}\\b/)[0];",
+                  "pm.collectionVariables.set('code', code);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker needs a moment to send it.",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Step 2: the code",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/login/verify/",
+            "description": "Returns the access token (15 minutes) and sets the refresh token as an HttpOnly cookie (7 days).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\": \"{{challenge}}\", \"code\": \"{{code}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('customer_token', pm.response.json().access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The same code again is refused",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/login/verify/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\": \"{{challenge}}\", \"code\": \"{{code}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My profile",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/auth/me/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New access token from the cookie",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/refresh/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('customer_token', pm.response.json().access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A customer cannot use the admin API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/dashboard/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Browse",
+      "item": [
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/categories/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Products: search, filter, sort, pages",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/products/?search=mug&price_max=500&in_stock=true&sort=-price&page_size=5",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Products with plenty of stock",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/products/?in_stock=true&sort=name&page_size=50",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const product = pm.response.json().results.find(p => p.stock > 8);",
+                  "pm.collectionVariables.set('product_id', product.id);",
+                  "pm.collectionVariables.set('stock', product.stock);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "One product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/products/{{product_id}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Cart and checkout",
+      "item": [
+        {
+          "name": "Put 2 in the cart",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{site}}/api/cart/items/{{product_id}}/",
+            "description": "PUT sets the quantity, so a repeat cannot add twice.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quantity\": 2}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('total', pm.response.json().total);",
+                  "pm.collectionVariables.set('idempotency_key', require('uuid').v4());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "More than the stock is refused",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": "{{site}}/api/cart/items/{{product_id}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"quantity\": 9999}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400 or 409', () => pm.expect(pm.response.code).to.be.oneOf([400, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The cart",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/cart/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place the order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "url": "{{site}}/api/orders/",
+            "description": "Takes the stock and empties the cart in one transaction.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('order_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Press the button again: the same order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{idempotency_key}}"
+              }
+            ],
+            "url": "{{site}}/api/orders/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"expected_total\": \"{{total}}\", \"ship_name\": \"Asha Rao\", \"ship_phone\": \"9000000001\", \"ship_address\": \"12 Lake View Road, Powai\", \"ship_city\": \"Mumbai\", \"ship_state\": \"Maharashtra\", \"ship_pincode\": \"400076\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"no second order\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get('order_id'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The stock went down by 2",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/products/{{product_id}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"stock - 2\", () => pm.expect(pm.response.json().stock).to.eql(Number(pm.collectionVariables.get('stock')) - 2));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Pay (simulator)",
+      "item": [
+        {
+          "name": "Start a payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/pay/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('razorpay_order_id', pm.response.json().razorpay_order_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The bank says no",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/payments/simulator/",
+            "description": "Only exists when the server has no Razorpay keys and DEBUG is on.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"razorpay_order_id\": \"{{razorpay_order_id}}\", \"outcome\": \"failed\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ask for the result: failed, stock is back",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/refresh-payment/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is payment_failed\", () => pm.expect(pm.response.json().status).to.eql('payment_failed'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start again",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/pay/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('razorpay_order_id', pm.response.json().razorpay_order_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The bank says yes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/payments/simulator/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"razorpay_order_id\": \"{{razorpay_order_id}}\", \"outcome\": \"success\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('razorpay_payment_id', pm.response.json().razorpay_payment_id);",
+                  "pm.collectionVariables.set('razorpay_signature', pm.response.json().razorpay_signature);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A forged signature is refused",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/verify/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"razorpay_order_id\": \"{{razorpay_order_id}}\", \"razorpay_payment_id\": \"{{razorpay_payment_id}}\", \"razorpay_signature\": \"0000000000000000000000000000000000000000000000000000000000000000\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify the payment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/verify/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"razorpay_order_id\": \"{{razorpay_order_id}}\", \"razorpay_payment_id\": \"{{razorpay_payment_id}}\", \"razorpay_signature\": \"{{razorpay_signature}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is paid\", () => pm.expect(pm.response.json().status).to.eql('paid'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify again: nothing changes",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/verify/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"razorpay_order_id\": \"{{razorpay_order_id}}\", \"razorpay_payment_id\": \"{{razorpay_payment_id}}\", \"razorpay_signature\": \"{{razorpay_signature}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is paid\", () => pm.expect(pm.response.json().status).to.eql('paid'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Webhooks",
+      "item": [
+        {
+          "name": "payment.captured, signed",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Razorpay-Signature",
+                "value": "{{webhook_signature}}"
+              },
+              {
+                "key": "X-Razorpay-Event-Id",
+                "value": "evt_{{razorpay_payment_id}}"
+              }
+            ],
+            "url": "{{site}}/api/payments/webhook/",
+            "description": "Signed in the Pre-request script with {{webhook_secret}}, over the exact body.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = JSON.stringify({event: 'payment.captured', payload: {payment: {entity: {id: pm.collectionVariables.get('razorpay_payment_id'), order_id: pm.collectionVariables.get('razorpay_order_id'), amount: Math.round(Number(pm.collectionVariables.get('total')) * 100), currency: 'INR', status: 'captured', method: 'upi'}}}});",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_signature', CryptoJS.HmacSHA256(body, pm.collectionVariables.get('webhook_secret')).toString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The same delivery again",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Razorpay-Signature",
+                "value": "{{webhook_signature}}"
+              },
+              {
+                "key": "X-Razorpay-Event-Id",
+                "value": "evt_{{razorpay_payment_id}}"
+              }
+            ],
+            "url": "{{site}}/api/payments/webhook/",
+            "description": "Razorpay sends events more than once. One row, deliveries = 2.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = JSON.stringify({event: 'payment.captured', payload: {payment: {entity: {id: pm.collectionVariables.get('razorpay_payment_id'), order_id: pm.collectionVariables.get('razorpay_order_id'), amount: Math.round(Number(pm.collectionVariables.get('total')) * 100), currency: 'INR', status: 'captured', method: 'upi'}}}});",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_signature', CryptoJS.HmacSHA256(body, pm.collectionVariables.get('webhook_secret')).toString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Wrong signature",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Razorpay-Signature",
+                "value": "0000000000000000000000000000000000000000000000000000000000000000"
+              },
+              {
+                "key": "X-Razorpay-Event-Id",
+                "value": "evt_fake"
+              }
+            ],
+            "url": "{{site}}/api/payments/webhook/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{webhook_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = JSON.stringify({event: 'payment.captured', payload: {payment: {entity: {id: pm.collectionVariables.get('razorpay_payment_id'), order_id: pm.collectionVariables.get('razorpay_order_id'), amount: Math.round(Number(pm.collectionVariables.get('total')) * 100), currency: 'INR', status: 'captured', method: 'upi'}}}});",
+                  "pm.collectionVariables.set('webhook_body', body);",
+                  "pm.collectionVariables.set('webhook_signature', CryptoJS.HmacSHA256(body, pm.collectionVariables.get('webhook_secret')).toString());"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The order is still paid, once",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/orders/{{order_id}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is paid\", () => pm.expect(pm.response.json().status).to.eql('paid'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Sign in as the administrator",
+      "item": [
+        {
+          "name": "Step 1: email and password",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/login/",
+            "description": "Returns a challenge and sends a 6 digit code. No token yet.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"admin@thela.example\", \"password\": \"{{password}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('challenge', pm.response.json().challenge);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the code from the mail catcher",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mail}}",
+            "description": "Development only. With a real mail server you would type the code from your inbox.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const body = pm.response.json();",
+                  "const mail = Array.isArray(body) ? body.at(-1) : body; // MailDev sends a list, Mailpit one message",
+                  "const code = (mail.Text || mail.text).match(/\\b\\d{6}\\b/)[0];",
+                  "pm.collectionVariables.set('code', code);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker needs a moment to send it.",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Step 2: the code",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/login/verify/",
+            "description": "Returns the access token (15 minutes) and sets the refresh token as an HttpOnly cookie (7 days).",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\": \"{{challenge}}\", \"code\": \"{{code}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('admin_token', pm.response.json().access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The same code again is refused",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/login/verify/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\": \"{{challenge}}\", \"code\": \"{{code}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Admin",
+      "item": [
+        {
+          "name": "Dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/dashboard/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/categories/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.collectionVariables.set('category_id', pm.response.json()[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New product",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/products/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": \"Postman Mug\", \"sku\": \"PM-{{$timestamp}}\", \"description\": \"Made by Postman.\", \"category\": {{category_id}}, \"price\": \"199.00\", \"stock\": 10, \"low_stock_at\": 5, \"is_active\": true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "pm.collectionVariables.set('new_product_id', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change the price",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{site}}/api/admin/products/{{new_product_id}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"price\": \"179.00\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Take 6 from the stock (opens a low stock alert)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/products/{{new_product_id}}/stock/",
+            "description": "The only way to change stock by hand. The reason goes to the audit log.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"change\": -6, \"reason\": \"Broken in the store room\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Below zero is refused",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/products/{{new_product_id}}/stock/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"change\": -60, \"reason\": \"Too many\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400 or 409', () => pm.expect(pm.response.code).to.be.oneOf([400, 409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload a picture (choose a file first)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/products/{{new_product_id}}/images/",
+            "description": "JPG, PNG or WebP, up to 5 MB. Without a file it answers 400.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 201 or 400', () => pm.expect(pm.response.code).to.be.oneOf([201, 400]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit log of this product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/audit-logs/?product={{new_product_id}}",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"created, updated, stock\", () => pm.expect(pm.response.json().count).to.be.at.least(3));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete the product",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{site}}/api/admin/products/{{new_product_id}}/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/orders/?status=paid",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ship the order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/orders/{{order_id}}/ship/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is shipped\", () => pm.expect(pm.response.json().status).to.eql('shipped'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A shipped order cannot be cancelled",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/orders/{{order_id}}/cancel/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"reason\": \"Too late\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deliver the order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/admin/orders/{{order_id}}/deliver/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the order is delivered\", () => pm.expect(pm.response.json().status).to.eql('delivered'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/payments/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Webhook events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/webhook-events/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test(\"the repeat was counted, not applied\", () => pm.expect(pm.response.json().results[0].deliveries).to.be.at.least(2));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Customers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/customers/?search=asha",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Email log",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/emails/?page_size=5",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alerts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/admin/alerts/?open=true",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Register and reset a password",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/register/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\": \"Postman User\", \"email\": \"postman-{{$timestamp}}@example.com\", \"mobile\": \"{{new_mobile}}\", \"password\": \"Postman-Test-{{$timestamp}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200 or 201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.collectionVariables.set('challenge', pm.response.json().challenge);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('new_mobile', '8' + String(Math.floor(Math.random() * 1e9)).padStart(9, '0'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Read the code from the mail catcher",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{mail}}",
+            "description": "Development only. With a real mail server you would type the code from your inbox.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const body = pm.response.json();",
+                  "const mail = Array.isArray(body) ? body.at(-1) : body; // MailDev sends a list, Mailpit one message",
+                  "const code = (mail.Text || mail.text).match(/\\b\\d{6}\\b/)[0];",
+                  "pm.collectionVariables.set('code', code);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// The worker needs a moment to send it.",
+                  "setTimeout(() => {}, 3000);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confirm the email",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/register/verify/",
+            "description": "Opens the account and signs in, so the next requests are this new customer.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\": \"{{challenge}}\", \"code\": \"{{code}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200 or 201', () => pm.expect(pm.response.code).to.be.oneOf([200, 201]));",
+                  "pm.collectionVariables.set('customer_token', pm.response.json().access);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Forgot password (says the same for an unknown email)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/password/forgot/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\": \"nobody@example.com\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A wrong code is refused",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/password/reset/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"challenge\": \"wrong\", \"code\": \"000000\", \"password\": \"Another-Test-2026\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Sign out",
+      "item": [
+        {
+          "name": "Sign out",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{site}}/api/auth/logout/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 200 or 204', () => pm.expect(pm.response.code).to.be.oneOf([200, 204]));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "The old token is dead at once",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{site}}/api/auth/me/",
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('answers 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "site",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "mail",
+      "value": "http://localhost:8025/api/v1/message/latest"
+    },
+    {
+      "key": "password",
+      "value": "thela-demo-2026"
+    },
+    {
+      "key": "webhook_secret",
+      "value": "local-webhook-secret"
+    },
+    {
+      "key": "customer_token",
+      "value": ""
+    },
+    {
+      "key": "admin_token",
+      "value": ""
+    },
+    {
+      "key": "challenge",
+      "value": ""
+    },
+    {
+      "key": "code",
+      "value": ""
+    },
+    {
+      "key": "product_id",
+      "value": ""
+    },
+    {
+      "key": "stock",
+      "value": ""
+    },
+    {
+      "key": "total",
+      "value": ""
+    },
+    {
+      "key": "idempotency_key",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "razorpay_order_id",
+      "value": ""
+    },
+    {
+      "key": "razorpay_payment_id",
+      "value": ""
+    },
+    {
+      "key": "razorpay_signature",
+      "value": ""
+    },
+    {
+      "key": "webhook_body",
+      "value": ""
+    },
+    {
+      "key": "webhook_signature",
+      "value": ""
+    },
+    {
+      "key": "category_id",
+      "value": ""
+    },
+    {
+      "key": "new_product_id",
+      "value": ""
+    },
+    {
+      "key": "new_mobile",
+      "value": ""
+    }
+  ]
+}
