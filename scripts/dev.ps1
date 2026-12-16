@@ -79,6 +79,10 @@ try {
     Start-Part 'worker-default' $backend $python '-m celery -A config worker --queues default --pool solo --hostname default@local --loglevel INFO'
     Start-Part 'beat' $backend $python "-m celery -A config beat --schedule `"$local\beat`" --loglevel INFO"
 
+    Start-Sleep -Seconds 6
+    $dead = $started | Where-Object { $_.HasExited }
+    if ($dead) { throw "A part of the shop stopped. Look for the error in $logs" }
+
     Write-Host "`nThe shop:  http://localhost:5173"
     Write-Host 'Emails:    http://localhost:1080'
     Write-Host 'API docs:  http://localhost:5173/api/docs/'
@@ -87,7 +91,8 @@ try {
 }
 finally {
     Write-Host 'Stopping...'
+    $ErrorActionPreference = 'Continue' # a part that is already gone must not stop the cleanup
     # Only what this script started. PostgreSQL is first in the list and stops last, in its own safe way.
-    $started | Select-Object -Skip 1 | ForEach-Object { & taskkill.exe /PID $_.Id /T /F 2>$null | Out-Null }
+    $started | Select-Object -Skip 1 | Where-Object { -not $_.HasExited } | ForEach-Object { & taskkill.exe /PID $_.Id /T /F 2>$null | Out-Null }
     if ($started) { & "$pgbin\pg_ctl.exe" stop -D $data -m fast | Out-Null }
 }

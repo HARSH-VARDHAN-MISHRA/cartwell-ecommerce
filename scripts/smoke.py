@@ -56,7 +56,8 @@ def check(name, ok, detail=""):
 
 
 def wait_for(read, seconds=30):
-    for _ in range(seconds * 2):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
         if value := read():
             return value
         time.sleep(0.5)
