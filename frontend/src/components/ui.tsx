@@ -382,7 +382,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         onClose()
       }}
       onMouseDown={(event) => event.target === event.currentTarget && onClose()}
-      className="w-[calc(100%-2rem)] max-w-md rounded-2xl p-0 text-ink"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl p-0 text-ink"
     >
       <div className="rise p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
