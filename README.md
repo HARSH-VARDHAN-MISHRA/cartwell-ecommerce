@@ -81,6 +81,10 @@ Press Ctrl+C to stop all of it. To start the parts yourself, see [Run each part 
 
 After the password you are asked for a 6 digit code. Read it on the emails page in the table above.
 
+These are the accounts of the default settings. The admin's email is taken from `ADMIN_ALERT_EMAIL` and the password from
+`DEMO_PASSWORD` when the demo data is made. So if `.env` sends [real emails](#send-real-emails), the admin is your own
+address instead, and `admin@cartwell.example` does not exist.
+
 ## Run each part by hand
 
 For work on the code, on Windows. Run `scripts\dev.ps1` once before this, because it installs everything, and stop it
@@ -195,9 +199,24 @@ DEFAULT_FROM_EMAIL=Cartwell <you@gmail.com>
 ADMIN_ALERT_EMAIL=you@gmail.com
 ```
 
-Sign-in codes now go to real inboxes, so the demo addresses no longer work. Start with an empty database
-(`docker compose down -v`), and the admin signs in with your own `ADMIN_ALERT_EMAIL`. For a customer, register with another
-address you can read.
+Sign-in codes now go to real inboxes, so the demo addresses no longer work. Start with an empty database, so the demo data
+is made again with your address. **This deletes all data of the shop:**
+
+```bash
+docker compose down -v
+docker compose up -d
+```
+
+| Account | Email | Password | The code arrives in |
+|---|---|---|---|
+| Admin | your `ADMIN_ALERT_EMAIL` | `DEMO_PASSWORD` (`cartwell-demo-2026` if you did not change it) | that inbox |
+| Customer | register one with another address you can read | your choice | that inbox |
+
+Every admin alert, such as a new order or low stock, also goes to `ADMIN_ALERT_EMAIL`. The demo customers such as
+`asha@example.com` cannot sign in, because their codes go to inboxes that do not exist.
+
+Five wrong passwords lock that email for 15 minutes, also for an address that has no account. To make another
+administrator, run `docker compose exec backend python manage.py create_admin --email you@example.com --mobile 9876543210`.
 
 ## What it does
 
